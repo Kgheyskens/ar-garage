@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "103860923936",
+    "project_id": "ar-garage-431a2",
+    "storage_bucket": "ar-garage-431a2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:103860923936:android:893212984addfb8d005645",
+        "android_client_info": {
+          "package_name": "be.thomasmore.ar_garage"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNMB6NIjiSDzEyrg0VIEazcCnmx2msBIQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
