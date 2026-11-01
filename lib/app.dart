@@ -4,10 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'screens/ar_garage_screen.dart';
+import 'screens/ar_race_screen.dart';
 import 'screens/catalog_screen.dart';
+import 'screens/community_screen.dart';
+import 'screens/configuration_detail_screen.dart';
 import 'screens/garage_screen.dart';
+import 'screens/leaderboard_screen.dart';
 import 'screens/login_screen.dart';
-import 'screens/placeholder_screens.dart';
+import 'screens/profile_screen.dart';
+import 'screens/track_select_screen.dart';
 import 'services.dart';
 
 class ArGarageApp extends StatefulWidget {
@@ -31,12 +36,15 @@ class _ArGarageAppState extends State<ArGarageApp> {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/', builder: (_, __) => const GarageScreen()),
-      GoRoute(path: '/catalog', builder: (_, __) => const CatalogScreen()),
-      GoRoute(path: '/tracks', builder: (_, __) => const TrackSelectScreen()),
-      GoRoute(path: '/community', builder: (_, __) => const CommunityScreen()),
-      GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/', builder: (_, _) => const GarageScreen()),
+      GoRoute(path: '/catalog', builder: (_, _) => const CatalogScreen()),
+      GoRoute(
+        path: '/tracks',
+        builder: (_, s) => TrackSelectScreen(configurationId: s.uri.queryParameters['config']),
+      ),
+      GoRoute(path: '/community', builder: (_, _) => const CommunityScreen()),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
       GoRoute(
         path: '/ar-garage/:carId',
         builder: (_, s) => ArGarageScreen(
@@ -45,7 +53,13 @@ class _ArGarageAppState extends State<ArGarageApp> {
         ),
       ),
       GoRoute(path: '/config/:id', builder: (_, s) => ConfigurationDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/race/:trackId', builder: (_, s) => ArRaceScreen(trackId: s.pathParameters['trackId']!)),
+      GoRoute(
+        path: '/race/:trackId',
+        builder: (_, s) => ArRaceScreen(
+          trackId: s.pathParameters['trackId']!,
+          configurationId: s.uri.queryParameters['config'],
+        ),
+      ),
       GoRoute(path: '/leaderboard/:trackId', builder: (_, s) => LeaderboardScreen(trackId: s.pathParameters['trackId']!)),
     ],
   );

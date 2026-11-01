@@ -43,7 +43,7 @@ class _MockArView extends StatelessWidget {
               const SizedBox(height: 8),
               ValueListenableBuilder(
                 valueListenable: bridge.state,
-                builder: (_, s, __) => Text(
+                builder: (_, s, _) => Text(
                   'scène: ${s['scene']}\nauto: ${s['carAssetKey']}\nkleur: ${s['colorHex']}\nonderdelen: ${s['parts']}',
                   style: const TextStyle(color: Colors.white70, fontFamily: 'monospace', fontSize: 12),
                 ),

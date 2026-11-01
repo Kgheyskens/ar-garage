@@ -108,19 +108,21 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
     final name = await _askName();
     if (name == null) return;
     setState(() => _saving = true);
+    final uid = Services.auth.currentUser!.uid;
+    // Build van iemand anders (uit de community)? Dan bewaren we een eigen kopie.
+    final own = _existing != null && _existing!.userId == uid;
     final t = computeTotals(_car!, _color, _selected.values);
     final id = await Services.configurations.save(Configuration(
-      id: _existing?.id,
-      userId: Services.auth.currentUser!.uid,
+      id: own ? _existing!.id : null,
+      userId: uid,
       name: name,
       carModelId: _car!.id,
       colorId: _color?.id ?? '',
       parts: {for (final e in _selected.entries) e.key: e.value.assetKey},
       totalPrice: t.price,
       stats: t.stats,
-      isFavorite: _existing?.isFavorite ?? false,
-      isPublic: _existing?.isPublic ?? false,
-      likes: _existing?.likes ?? 0,
+      isFavorite: own && _existing!.isFavorite,
+      isPublic: own && _existing!.isPublic,
     ));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Build bewaard in je garage')));

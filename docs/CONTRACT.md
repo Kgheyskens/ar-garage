@@ -27,7 +27,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `loadModel` | `{ "assetKey": "car_a" }` | Auto gekozen; vervangt de huidige auto, alle onderdelen worden gereset |
 | `applyColor` | `{ "hex": "#C0392B" }` | Kleur gekozen |
 | `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_sport_01" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
-| `loadConfiguration` | `{ "carAssetKey": "car_a", "colorHex": "#C0392B", "parts": { "wheels": "wheels_sport_01", "spoiler": "spoiler_gt_01" } }` | Bewaarde build openen (garage of race) |
+| `loadConfiguration` | `{ "carAssetKey": "car_a", "colorHex": "#C0392B", "parts": { "wheels": "wheels_sport_01", "spoiler": "spoiler_gt_01" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` is optioneel en wordt gebruikt door de race | Bewaarde build openen (garage of race) |
 | `startRace` | `{ "laps": 3 }` | Na de countdown in de race |
 | `steer` | `{ "x": -1..1, "y": -1..1 }` | Joystick, ±20× per seconde |
 
@@ -89,7 +89,7 @@ Code gebruikt Engelse veldnamen. Stats lopen van 0 tot 100.
 | `carModels/{assetKey}` | `brand`, `model`, `variant`, `basePrice`, `baseStats {grip, topSpeed, acceleration}`, `modelTargetName`, `assetKey`, `thumbnailUrl` |
 | `parts/{assetKey}` | `slot`, `name`, `price`, `compatibleModelIds [carModelId]`, `statModifiers {grip, topSpeed, acceleration}`, `assetKey` |
 | `colors/{id}` | `name`, `hex`, `finish` (`gloss` \| `matte` \| `metallic`), `extraPrice` |
-| `configurations/{auto}` | `userId`, `name`, `carModelId`, `colorId`, `parts {slot: partAssetKey}`, `totalPrice`, `stats {…}`, `isFavorite`, `isPublic`, `likes`, `createdAt`, `updatedAt` |
+| `configurations/{auto}` | `userId`, `name`, `carModelId`, `colorId`, `parts {slot: partAssetKey}`, `totalPrice`, `stats {…}`, `isFavorite`, `isPublic`, `likes`, `likedBy [uid]`, `createdAt`, `updatedAt` |
 | `tracks/{slug}` | `name`, `imageTargetName`, `laps`, `difficulty`, `thumbnailUrl` |
 | `lapTimes/{auto}` | `userId`, `displayName`, `configurationId`, `trackId`, `lapMs`, `createdAt` |
 

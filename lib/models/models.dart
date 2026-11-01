@@ -127,6 +127,7 @@ class Configuration {
   final Stats stats;
   final bool isFavorite, isPublic;
   final int likes;
+  final List<String> likedBy; // uids die deze build geliket hebben
 
   const Configuration({
     this.id,
@@ -140,6 +141,7 @@ class Configuration {
     this.isFavorite = false,
     this.isPublic = false,
     this.likes = 0,
+    this.likedBy = const [],
   });
 
   factory Configuration.fromDoc(Doc d) {
@@ -156,9 +158,12 @@ class Configuration {
       isFavorite: m['isFavorite'] ?? false,
       isPublic: m['isPublic'] ?? false,
       likes: (m['likes'] as num?)?.toInt() ?? 0,
+      likedBy: List<String>.from(m['likedBy'] ?? const []),
     );
   }
 
+  /// Velden die de eigenaar bewaart. likes/likedBy horen hier NIET bij:
+  /// die worden enkel via like()/unlike() aangepast (zie firestore.rules).
   Map<String, dynamic> toMap() => {
         'userId': userId,
         'name': name,
@@ -169,7 +174,6 @@ class Configuration {
         'stats': stats.toMap(),
         'isFavorite': isFavorite,
         'isPublic': isPublic,
-        'likes': likes,
       };
 }
 

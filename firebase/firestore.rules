@@ -19,11 +19,15 @@ service cloud.firestore {
     match /configurations/{id} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || resource.data.isPublic == true);
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
-      // Eigenaar mag alles aanpassen; anderen mogen bij een publieke build enkel 'likes' wijzigen.
+      // Eigenaar mag alles aanpassen. Anderen mogen bij een publieke build enkel
+      // liken/unliken: 'likes' en 'likedBy' wijzigen, en enkel hun eigen uid toevoegen of weghalen.
       allow update: if isOwner(resource.data.userId)
         || (signedIn()
             && resource.data.isPublic == true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy'])
+            && request.resource.data.likedBy.toSet().difference(resource.data.get('likedBy', []).toSet())
+                 .union(resource.data.get('likedBy', []).toSet().difference(request.resource.data.likedBy.toSet()))
+                 .hasOnly([request.auth.uid]));
       allow delete: if isOwner(resource.data.userId);
     }
 

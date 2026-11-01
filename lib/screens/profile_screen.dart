@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../models/models.dart';
+import '../services.dart';
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = Services.auth.currentUser;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profiel')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.person)),
+            title: Text(user?.displayName ?? '—'),
+            subtitle: Text(user?.email ?? ''),
+          ),
+          if (user != null)
+            StreamBuilder<List<Configuration>>(
+              stream: Services.configurations.mine(user.uid),
+              builder: (_, s) => ListTile(
+                leading: const Icon(Icons.garage_outlined),
+                title: const Text('Builds in je garage'),
+                trailing: Text('${s.data?.length ?? '…'}'),
+              ),
+            ),
+          ListTile(
+            leading: const Icon(Icons.developer_mode),
+            title: const Text('Unity-modus'),
+            subtitle: Text(kMockUnity ? 'Mock (zonder Unity-export)' : 'Echte Unity'),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Services.auth.signOut();
+              if (context.mounted) context.go('/login');
+            },
+            icon: const Icon(Icons.logout),
+            label: const Text('Uitloggen'),
+          ),
+        ],
+      ),
+    );
+  }
+}
