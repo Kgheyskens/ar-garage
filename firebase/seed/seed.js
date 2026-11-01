@@ -1,16 +1,17 @@
 // Laadt seed.json in Firestore. Overschrijft documenten met hetzelfde ID.
 //
-// Gebruik:
-//   cd firebase/seed
+// Gebruik (Windows cmd):
+//   cd firebase\seed
 //   npm install firebase-admin
-//   export GOOGLE_APPLICATION_CREDENTIALS=/pad/naar/serviceAccountKey.json   (Windows: set ...)
+//   set GOOGLE_APPLICATION_CREDENTIALS=D:\pad\naar\ar-garage-key.json
 //   node seed.js
 
-const admin = require('firebase-admin');
+const { initializeApp, applicationDefault } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 const data = require('./seed.json');
 
-admin.initializeApp({ credential: admin.credential.applicationDefault() });
-const db = admin.firestore();
+initializeApp({ credential: applicationDefault() });
+const db = getFirestore();
 
 (async () => {
   for (const [collection, docs] of Object.entries(data)) {
