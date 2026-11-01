@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_unity_widget/flutter_unity_widget.dart';
 
 import 'mock_unity_bridge.dart';
+import 'unity_backend.dart';
 import 'unity_bridge.dart';
 
 /// Toont de echte Unity-view, of een mock-view met testknoppen.
@@ -15,15 +15,10 @@ class ArView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = bridge;
-    if (b is RealUnityBridge) {
-      return UnityWidget(
-        onUnityCreated: b.attach,
-        onUnityMessage: (msg) => b.receiveRaw(msg.toString()),
-        fullscreen: false,
-        useAndroidViewSurface: true,
-      );
+    if (b is MockUnityBridge) {
+      return _MockArView(bridge: b, targetName: mockTargetName, targetKind: mockTargetKind);
     }
-    return _MockArView(bridge: b as MockUnityBridge, targetName: mockTargetName, targetKind: mockTargetKind);
+    return buildRealUnityView(b);
   }
 }
 
