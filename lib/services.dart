@@ -1,0 +1,16 @@
+import 'data/repositories.dart';
+import 'unity/mock_unity_bridge.dart';
+import 'unity/unity_bridge.dart';
+
+/// Standaard draait de app met een nep-Unity.
+/// Echte Unity: flutter run --dart-define=MOCK_UNITY=false
+const bool kMockUnity = bool.fromEnvironment('MOCK_UNITY', defaultValue: true);
+
+class Services {
+  static final auth = AuthService();
+  static final catalog = CatalogRepository();
+  static final configurations = ConfigurationRepository();
+  static final race = RaceRepository();
+
+  static UnityBridge createUnityBridge() => kMockUnity ? MockUnityBridge() : RealUnityBridge();
+}

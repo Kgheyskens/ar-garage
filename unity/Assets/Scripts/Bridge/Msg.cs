@@ -1,0 +1,22 @@
+// Berichttypes — moeten exact overeenkomen met lib/unity/unity_message.dart
+// en docs/CONTRACT.md.
+public static class Msg
+{
+    // Flutter → Unity
+    public const string LoadScene = "loadScene";
+    public const string LoadModel = "loadModel";
+    public const string ApplyColor = "applyColor";
+    public const string ApplyPart = "applyPart";
+    public const string LoadConfiguration = "loadConfiguration";
+    public const string StartRace = "startRace";
+    public const string Steer = "steer";
+
+    // Unity → Flutter
+    public const string SceneReady = "sceneReady";
+    public const string TargetFound = "targetFound";
+    public const string TargetLost = "targetLost";
+    public const string PartTapped = "partTapped";
+    public const string ConfigurationState = "configurationState";
+    public const string LapCompleted = "lapCompleted";
+    public const string RaceFinished = "raceFinished";
+}

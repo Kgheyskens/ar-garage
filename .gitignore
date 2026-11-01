@@ -1,0 +1,49 @@
+# ---------- Flutter / Dart ----------
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+android/.gradle/
+android/local.properties
+android/app/debug
+android/app/profile
+android/app/release
+ios/Pods/
+ios/.symlinks/
+
+# Unity-export (iedereen exporteert lokaal vanuit Unity)
+android/unityLibrary/
+ios/UnityLibrary/
+
+# ---------- Unity ----------
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/*.csproj
+unity/*.sln
+unity/*.suo
+unity/*.user
+unity/*.pidb
+unity/*.booproj
+unity/*.unityproj
+unity/.vs/
+
+# ---------- Firebase ----------
+firebase/seed/node_modules/
+firebase/seed/package-lock.json
+**/serviceAccountKey*.json
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
