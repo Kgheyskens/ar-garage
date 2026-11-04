@@ -1,6 +1,8 @@
-# AR Garage
+# StreetForge
 
-Flutter-app met een ingebedde Unity/Vuforia-module en Firebase.
+<img src="assets/branding/logo.png" width="160" alt="StreetForge logo">
+
+**StreetForge** is een Flutter-app met een ingebedde Unity/Vuforia-module en Firebase.
 Scan een schaalautootje (Model Target) en pas de echte auto aan in AR; scan een geprinte racetrack (Image Target) en race met je build.
 
 | Wie | GitHub | Verantwoordelijk |
@@ -75,7 +77,7 @@ Scan een schaalautootje (Model Target) en pas de echte auto aan in AR; scan een 
    1. `Bootstrap` – leeg GameObject **`FlutterBridge`** met `FlutterBridge` + `FlutterMockPanel`
    2. `Garage` – ARCamera, Model Targets (`MT_car_a`, `MT_car_b`) met `TargetReporter` (kind = car), `GarageController`
    3. `Race` – (Kay, fase 4)
-6. `AssetCatalog` aanmaken (Create ▸ AR Garage ▸ Asset Catalog) en de auto- en onderdeelprefabs koppelen aan hun assetKey.
+6. `AssetCatalog` aanmaken (Create ▸ StreetForge ▸ Asset Catalog) en de auto- en onderdeelprefabs koppelen aan hun assetKey.
 7. **Pas later, voor de koppeling (fase 3):** de FlutterUnityIntegration-unitypackage uit de `flutter_unity_widget`-repo importeren, `FLUTTER_UNITY` toevoegen aan *Project Settings ▸ Player ▸ Scripting Define Symbols*, en exporteren via het menu *Flutter ▸ Export Android*. De export komt in `android/unityLibrary/` (staat in `.gitignore`: iedereen exporteert lokaal).
 
 Testen in de Editor: start bij `Bootstrap`, gebruik de knoppen van het mock-paneel links (`loadScene Garage`, `loadModel car_a`, `applyPart …`). Uitgaande berichten verschijnen in de Console als `[Unity→Flutter] …`.

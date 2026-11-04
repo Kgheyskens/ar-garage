@@ -4,9 +4,9 @@ using UnityEngine;
 
 /// <summary>
 /// Koppelt assetKeys (uit Firestore) aan prefabs.
-/// Maak er één aan via Assets ▸ Create ▸ AR Garage ▸ Asset Catalog.
+/// Maak er één aan via Assets ▸ Create ▸ StreetForge ▸ Asset Catalog.
 /// </summary>
-[CreateAssetMenu(menuName = "AR Garage/Asset Catalog", fileName = "AssetCatalog")]
+[CreateAssetMenu(menuName = "StreetForge/Asset Catalog", fileName = "AssetCatalog")]
 public class AssetCatalog : ScriptableObject
 {
     [Serializable]

@@ -48,7 +48,11 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('AR Garage', style: Theme.of(context).textTheme.displaySmall, textAlign: TextAlign.center),
+                Center(child: Image.asset('assets/branding/logo.png', width: 180, height: 180)),
+                const SizedBox(height: 12),
+                Text('Scan. Tune. Race.',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white70),
+                    textAlign: TextAlign.center),
                 const SizedBox(height: 32),
                 if (_register) ...[
                   TextField(controller: _name, decoration: const InputDecoration(labelText: 'Naam')),

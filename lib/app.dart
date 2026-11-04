@@ -73,11 +73,19 @@ class _ArGarageAppState extends State<ArGarageApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'AR Garage',
+      title: 'StreetForge',
       debugShowCheckedModeBanner: false,
+      // Huisstijl uit het StreetForge-logo: rood #F11B1F op bijna-zwart.
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE63946), brightness: Brightness.dark),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFF11B1F),
+          brightness: Brightness.dark,
+          primary: const Color(0xFFF11B1F),
+          onPrimary: Colors.white,
+          surface: const Color(0xFF121212),
+        ),
+        scaffoldBackgroundColor: const Color(0xFF0A0A0A),
       ),
       routerConfig: _router,
     );
