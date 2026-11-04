@@ -32,6 +32,7 @@ unity/[Uu]ser[Ss]ettings/
 unity/[Mm]emoryCaptures/
 unity/*.csproj
 unity/*.sln
+unity/*.slnx
 unity/*.suo
 unity/*.user
 unity/*.pidb
@@ -47,3 +48,6 @@ firebase/seed/package-lock.json
 # ---------- OS ----------
 .DS_Store
 Thumbs.db
+
+# Vuforia-pakket (132 MB, te groot voor GitHub) — zie README
+unity/Packages/*.tgz
