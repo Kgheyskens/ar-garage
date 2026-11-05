@@ -3,9 +3,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-#if FLUTTER_UNITY
 using FlutterUnityIntegration;
-#endif
 
 /// <summary>
 /// Enige toegangspoort tussen Flutter en Unity.
@@ -14,9 +12,8 @@ using FlutterUnityIntegration;
 /// Flutter → Unity: controller.postMessage("FlutterBridge", "OnFlutterMessage", json)
 /// Unity → Flutter: FlutterBridge.Send(Msg.X, new { ... })
 ///
-/// Zolang het scripting define symbol FLUTTER_UNITY niet gezet is (vóór de
-/// FlutterUnityIntegration-package geïmporteerd is), worden uitgaande berichten
-/// enkel gelogd. Zo kan je in de Editor werken zonder Flutter.
+/// In de Editor worden uitgaande berichten enkel gelogd, zodat je zonder Flutter kan testen
+/// (met FlutterMockPanel). Vereist de FlutterUnityIntegration-package (fuw-6000.1.0).
 /// </summary>
 public class FlutterBridge : MonoBehaviour
 {
@@ -67,10 +64,10 @@ public class FlutterBridge : MonoBehaviour
     public static void Send(string type, object payload)
     {
         var json = JsonConvert.SerializeObject(new { type, payload });
-#if FLUTTER_UNITY && !UNITY_EDITOR
-        UnityMessageManager.Instance.SendMessageToFlutter(json);
-#else
+#if UNITY_EDITOR
         Debug.Log($"[Unity→Flutter] {json}");
+#else
+        UnityMessageManager.Instance.SendMessageToFlutter(json);
 #endif
     }
 
@@ -83,6 +80,13 @@ public class FlutterBridge : MonoBehaviour
             return;
         }
         var op = SceneManager.LoadSceneAsync(scene);
-        op.completed += _ => Send(Msg.SceneReady, new { scene });
+        // één frame wachten zodat Start() van de scripts in de nieuwe scène gelopen heeft
+        op.completed += _ => StartCoroutine(ReadyNextFrame(scene));
+    }
+
+    System.Collections.IEnumerator ReadyNextFrame(string scene)
+    {
+        yield return null;
+        Send(Msg.SceneReady, new { scene });
     }
 }

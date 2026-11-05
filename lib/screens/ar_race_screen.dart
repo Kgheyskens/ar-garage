@@ -68,19 +68,24 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
       _phase = _Phase.scanning;
     });
 
-    _bridge.send(const UnityMessage(MsgType.loadScene, {'scene': 'Race'}));
-    // carModelId == assetKey van de auto (zie CONTRACT.md §2)
-    _bridge.send(UnityMessage(MsgType.loadConfiguration, {
+    // carModelId == assetKey van de auto (zie CONTRACT.md §2).
+    // Pas versturen als Unity de Race-scène geladen heeft (sceneReady), anders gaat het verloren.
+    _pendingConfig = UnityMessage(MsgType.loadConfiguration, {
       'trackId': track.id, // enkel de track met dit id rijdt (er staan er meerdere in de scène)
       'carAssetKey': config.carModelId,
       'colorHex': hex,
       'parts': config.parts,
       'stats': config.stats.toMap(),
-    }));
+    });
+    _bridge.send(const UnityMessage(MsgType.loadScene, {'scene': 'Race'}));
   }
+
+  UnityMessage? _pendingConfig;
 
   void _onUnity(UnityMessage m) {
     switch (m.type) {
+      case MsgType.sceneReady:
+        if (m.payload['scene'] == 'Race' && _pendingConfig != null) _bridge.send(_pendingConfig!);
       case MsgType.targetFound:
         if (m.payload['kind'] != 'track') return;
         final name = m.payload['name'] as String?;

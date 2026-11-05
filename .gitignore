@@ -21,24 +21,26 @@ ios/.symlinks/
 android/unityLibrary/
 ios/UnityLibrary/
 
-# ---------- Unity ----------
-unity/[Ll]ibrary/
-unity/[Tt]emp/
-unity/[Oo]bj/
-unity/[Bb]uild/
-unity/[Bb]uilds/
-unity/[Ll]ogs/
-unity/[Uu]ser[Ss]ettings/
-unity/[Mm]emoryCaptures/
-unity/*.csproj
-unity/*.sln
-unity/*.slnx
-unity/*.suo
-unity/*.user
-unity/*.pidb
-unity/*.booproj
-unity/*.unityproj
-unity/.vs/
+# ---------- Unity ---------- (project staat in unity/StreetForge/)
+unity/*/[Ll]ibrary/
+unity/*/[Tt]emp/
+unity/*/[Oo]bj/
+unity/*/[Bb]uild/
+unity/*/[Bb]uilds/
+unity/*/[Ll]ogs/
+unity/*/[Uu]ser[Ss]ettings/
+unity/*/[Mm]emoryCaptures/
+unity/*/*.csproj
+unity/*/*.sln
+unity/*/*.slnx
+unity/*/*.suo
+unity/*/*.user
+unity/*/*.pidb
+unity/*/*.booproj
+unity/*/*.unityproj
+unity/*/.vs/
+# Vuforia-pakket (132 MB, te groot voor GitHub) — zie README
+unity/*/Packages/*.tgz
 
 # ---------- Firebase ----------
 firebase/seed/node_modules/
@@ -48,6 +50,3 @@ firebase/seed/package-lock.json
 # ---------- OS ----------
 .DS_Store
 Thumbs.db
-
-# Vuforia-pakket (132 MB, te groot voor GitHub) — zie README
-unity/Packages/*.tgz

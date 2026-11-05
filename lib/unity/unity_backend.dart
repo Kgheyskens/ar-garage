@@ -5,4 +5,4 @@
 //   + flutter_unity_widget weer aanzetten in pubspec.yaml
 //   + flutter run --dart-define=MOCK_UNITY=false
 
-export 'real_unity_stub.dart';
+export 'real_unity.dart';
