@@ -27,7 +27,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `loadModel` | `{ "assetKey": "car_a" }` | Auto gekozen; vervangt de huidige auto, alle onderdelen worden gereset |
 | `applyColor` | `{ "hex": "#C0392B" }` | Kleur gekozen |
 | `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_sport_01" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
-| `loadConfiguration` | `{ "carAssetKey": "car_a", "colorHex": "#C0392B", "parts": { "wheels": "wheels_sport_01", "spoiler": "spoiler_gt_01" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` is optioneel en wordt gebruikt door de race | Bewaarde build openen (garage of race) |
+| `loadConfiguration` | `{ "carAssetKey": "car_a", "colorHex": "#C0392B", "parts": { "wheels": "wheels_sport_01", "spoiler": "spoiler_gt_01" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
 | `startRace` | `{ "laps": 3 }` | Na de countdown in de race |
 | `steer` | `{ "x": -1..1, "y": -1..1 }` | Joystick, ±20× per seconde |
 
@@ -54,7 +54,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | Auto | `car_<slug>` | `car_a`, `car_b` *(hernoemen zodra jullie de merken kiezen)* |
 | Onderdeel | `<slot>_<slug>_<nn>` | `wheels_sport_01`, `spoiler_gt_01` |
 | Model Target | `MT_<auto-slug>` | `MT_car_a` |
-| Image Target | `IT_track_<slug>` | `IT_track_campus` |
+| Image Target | `IT_track_<slug>` | `IT_track_spa`, `IT_track_zandvoort`, `IT_track_monza` |
 
 - Het Firestore-document-ID van een auto, onderdeel of track **is** zijn assetKey / slug. Zo is er maar één naam per ding.
 - Slots: `wheels`, `spoiler`, `roof`, `mirrors`, `decal`.

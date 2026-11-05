@@ -54,7 +54,12 @@ class TrackSelectScreen extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(t.name, style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 4),
-                        Text('${t.laps} rondes · ${t.difficulty} · scan ${t.imageTargetName}'),
+                        Text([
+                          if (t.country.isNotEmpty) t.country,
+                          if (t.realLengthKm > 0) '${t.realLengthKm.toStringAsFixed(3).replaceAll('.', ',')} km',
+                          '${t.laps} rondes',
+                          t.difficulty,
+                        ].join(' · ')),
                         Text(myBest == null ? 'Nog geen tijd gereden' : 'Jouw beste ronde: ${formatLap(myBest)}'),
                         const SizedBox(height: 12),
                         Row(children: [

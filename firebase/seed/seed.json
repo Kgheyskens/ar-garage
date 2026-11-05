@@ -5,7 +5,11 @@
       "model": "Auto A",
       "variant": "",
       "basePrice": 28500,
-      "baseStats": { "grip": 55, "topSpeed": 60, "acceleration": 50 },
+      "baseStats": {
+        "grip": 55,
+        "topSpeed": 60,
+        "acceleration": 50
+      },
       "modelTargetName": "MT_car_a",
       "assetKey": "car_a",
       "thumbnailUrl": ""
@@ -15,7 +19,11 @@
       "model": "Auto B",
       "variant": "",
       "basePrice": 34000,
-      "baseStats": { "grip": 60, "topSpeed": 55, "acceleration": 60 },
+      "baseStats": {
+        "grip": 60,
+        "topSpeed": 55,
+        "acceleration": 60
+      },
       "modelTargetName": "MT_car_b",
       "assetKey": "car_b",
       "thumbnailUrl": ""
@@ -23,61 +31,169 @@
   },
   "parts": {
     "wheels_sport_01": {
-      "slot": "wheels", "name": "Sportvelgen 18\"", "price": 1450,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 8, "topSpeed": 2, "acceleration": 4 },
+      "slot": "wheels",
+      "name": "Sportvelgen 18\"",
+      "price": 1450,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 8,
+        "topSpeed": 2,
+        "acceleration": 4
+      },
       "assetKey": "wheels_sport_01"
     },
     "wheels_offroad_01": {
-      "slot": "wheels", "name": "Offroadbanden", "price": 1100,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 12, "topSpeed": -6, "acceleration": -2 },
+      "slot": "wheels",
+      "name": "Offroadbanden",
+      "price": 1100,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 12,
+        "topSpeed": -6,
+        "acceleration": -2
+      },
       "assetKey": "wheels_offroad_01"
     },
     "spoiler_gt_01": {
-      "slot": "spoiler", "name": "GT-spoiler", "price": 900,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 10, "topSpeed": -3, "acceleration": 0 },
+      "slot": "spoiler",
+      "name": "GT-spoiler",
+      "price": 900,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 10,
+        "topSpeed": -3,
+        "acceleration": 0
+      },
       "assetKey": "spoiler_gt_01"
     },
     "spoiler_ducktail_01": {
-      "slot": "spoiler", "name": "Ducktail", "price": 600,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 5, "topSpeed": 0, "acceleration": 0 },
+      "slot": "spoiler",
+      "name": "Ducktail",
+      "price": 600,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 5,
+        "topSpeed": 0,
+        "acceleration": 0
+      },
       "assetKey": "spoiler_ducktail_01"
     },
     "roof_rack_01": {
-      "slot": "roof", "name": "Dakdrager", "price": 350,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 0, "topSpeed": -4, "acceleration": -2 },
+      "slot": "roof",
+      "name": "Dakdrager",
+      "price": 350,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 0,
+        "topSpeed": -4,
+        "acceleration": -2
+      },
       "assetKey": "roof_rack_01"
     },
     "mirrors_carbon_01": {
-      "slot": "mirrors", "name": "Carbon spiegels", "price": 480,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 0, "topSpeed": 1, "acceleration": 1 },
+      "slot": "mirrors",
+      "name": "Carbon spiegels",
+      "price": 480,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 0,
+        "topSpeed": 1,
+        "acceleration": 1
+      },
       "assetKey": "mirrors_carbon_01"
     },
     "decal_stripes_01": {
-      "slot": "decal", "name": "Racestrepen", "price": 250,
-      "compatibleModelIds": ["car_a", "car_b"],
-      "statModifiers": { "grip": 0, "topSpeed": 0, "acceleration": 0 },
+      "slot": "decal",
+      "name": "Racestrepen",
+      "price": 250,
+      "compatibleModelIds": [
+        "car_a",
+        "car_b"
+      ],
+      "statModifiers": {
+        "grip": 0,
+        "topSpeed": 0,
+        "acceleration": 0
+      },
       "assetKey": "decal_stripes_01"
     }
   },
   "colors": {
-    "red":    { "name": "Racing rood",   "hex": "#C0392B", "finish": "gloss",    "extraPrice": 0 },
-    "blue":   { "name": "Diepblauw",     "hex": "#1F3A93", "finish": "metallic", "extraPrice": 650 },
-    "yellow": { "name": "Taxi geel",     "hex": "#F1C40F", "finish": "gloss",    "extraPrice": 0 },
-    "black":  { "name": "Mat zwart",     "hex": "#111111", "finish": "matte",    "extraPrice": 1200 },
-    "white":  { "name": "Parelwit",      "hex": "#F5F5F0", "finish": "metallic", "extraPrice": 650 }
+    "red": {
+      "name": "Racing rood",
+      "hex": "#C0392B",
+      "finish": "gloss",
+      "extraPrice": 0
+    },
+    "blue": {
+      "name": "Diepblauw",
+      "hex": "#1F3A93",
+      "finish": "metallic",
+      "extraPrice": 650
+    },
+    "yellow": {
+      "name": "Taxi geel",
+      "hex": "#F1C40F",
+      "finish": "gloss",
+      "extraPrice": 0
+    },
+    "black": {
+      "name": "Mat zwart",
+      "hex": "#111111",
+      "finish": "matte",
+      "extraPrice": 1200
+    },
+    "white": {
+      "name": "Parelwit",
+      "hex": "#F5F5F0",
+      "finish": "metallic",
+      "extraPrice": 650
+    }
   },
   "tracks": {
-    "campus": {
-      "name": "Campus Circuit",
-      "imageTargetName": "IT_track_campus",
+    "spa": {
+      "name": "Spa-Francorchamps",
+      "country": "België",
+      "imageTargetName": "spa",
+      "laps": 2,
+      "difficulty": "gemiddeld",
+      "realLengthKm": 7.004,
+      "thumbnailUrl": ""
+    },
+    "zandvoort": {
+      "name": "Zandvoort",
+      "country": "Nederland",
+      "imageTargetName": "zandvoort",
+      "laps": 2,
+      "difficulty": "moeilijk",
+      "realLengthKm": 4.259,
+      "thumbnailUrl": ""
+    },
+    "monza": {
+      "name": "Monza",
+      "country": "Italië",
+      "imageTargetName": "monza",
       "laps": 3,
       "difficulty": "makkelijk",
+      "realLengthKm": 5.793,
       "thumbnailUrl": ""
     }
   }

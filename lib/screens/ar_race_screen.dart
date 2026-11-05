@@ -35,6 +35,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
   Configuration? _config;
 
   bool _trackVisible = false;
+  String? _wrongTarget; // naam van een andere poster die de camera ziet
   int _countdown = 3;
   Timer? _countdownTimer;
   final List<int> _laps = [];
@@ -70,6 +71,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
     _bridge.send(const UnityMessage(MsgType.loadScene, {'scene': 'Race'}));
     // carModelId == assetKey van de auto (zie CONTRACT.md §2)
     _bridge.send(UnityMessage(MsgType.loadConfiguration, {
+      'trackId': track.id, // enkel de track met dit id rijdt (er staan er meerdere in de scène)
       'carAssetKey': config.carModelId,
       'colorHex': hex,
       'parts': config.parts,
@@ -81,12 +83,23 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
     switch (m.type) {
       case MsgType.targetFound:
         if (m.payload['kind'] != 'track') return;
+        final name = m.payload['name'] as String?;
+        if (name != _track!.imageTargetName) {
+          setState(() => _wrongTarget = name);
+          return;
+        }
         setState(() {
+          _wrongTarget = null;
           _trackVisible = true;
           if (_phase == _Phase.scanning) _phase = _Phase.ready;
         });
       case MsgType.targetLost:
-        if (m.payload['kind'] == 'track') setState(() => _trackVisible = false);
+        if (m.payload['kind'] != 'track') return;
+        final name = m.payload['name'] as String?;
+        setState(() {
+          if (name == _wrongTarget) _wrongTarget = null;
+          if (name == _track!.imageTargetName) _trackVisible = false;
+        });
       case MsgType.lapCompleted:
         final ms = (m.payload['ms'] as num).toInt();
         setState(() => _laps.add(ms));
@@ -176,7 +189,10 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
           ),
         ),
         if (_phase == _Phase.loading) const Center(child: CircularProgressIndicator()),
-        if (_phase == _Phase.scanning) _hint('Richt je camera op de racetrack (${track?.imageTargetName})'),
+        if (_wrongTarget != null && !_trackVisible)
+          _hint('Dit is een andere poster. Scan ${track?.name}.')
+        else if (_phase == _Phase.scanning)
+          _hint('Richt je camera op de poster van ${track?.name}'),
         if (_phase.index >= _Phase.ready.index && _phase != _Phase.finished && !_trackVisible)
           _hint('Track uit beeld: richt terug op de poster'),
         if (_phase == _Phase.ready) _readyPanel(),

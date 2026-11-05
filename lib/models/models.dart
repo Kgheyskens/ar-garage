@@ -178,8 +178,9 @@ class Configuration {
 }
 
 class Track {
-  final String id, name, imageTargetName, difficulty, thumbnailUrl;
+  final String id, name, imageTargetName, difficulty, thumbnailUrl, country;
   final int laps;
+  final double realLengthKm; // lengte van het echte circuit
 
   const Track({
     required this.id,
@@ -188,6 +189,8 @@ class Track {
     required this.difficulty,
     required this.thumbnailUrl,
     required this.laps,
+    this.country = '',
+    this.realLengthKm = 0,
   });
 
   factory Track.fromDoc(Doc d) {
@@ -199,6 +202,8 @@ class Track {
       difficulty: m['difficulty'] ?? '',
       thumbnailUrl: m['thumbnailUrl'] ?? '',
       laps: (m['laps'] as num?)?.toInt() ?? 3,
+      country: m['country'] ?? '',
+      realLengthKm: _d(m['realLengthKm']),
     );
   }
 }

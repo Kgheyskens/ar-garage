@@ -106,3 +106,8 @@ Testen in de Editor: start bij `Bootstrap`, gebruik de knoppen van het mock-pane
 - [ ] Seed-data geladen; `car_a`/`car_b` hernoemen zodra de merken vastliggen
 - [ ] `flutter run` werkt: registreren, inloggen, catalogus, AR Garage met mock, build opslaan
 - [ ] Racetrack-poster ontwerpen voor het Image Target (veel contrast, geen herhalende patronen)
+
+## Bronnen en licenties
+
+- Circuit-layouts: [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT-licentie (zie `tools/circuits/`). De posters zijn eigen ontwerpen; StreetForge is niet verbonden met Formule 1 of de circuits.
+- Porsche 911 Carrera 4S 3D-model: [Lionsharp Studios op Sketchfab](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf), CC BY-SA 4.0.
