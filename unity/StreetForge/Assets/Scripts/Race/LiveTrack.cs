@@ -349,12 +349,12 @@ public class LiveTrack : MonoBehaviour
             int i = IndexAtArc(offsetArc);
             var d = Path.Direction(i);
             var r = Path.Right(i) * side;
-            var basePos = Path.Point(i) + r * (BarrierDistance(i, side) + 6f);
             const float len = 55f;
+            var basePos = Path.Point(i) + r * SafeOffset(i, side, BarrierDistance(i, side) + 6f, len / 2f, 14f);
             for (int row = 0; row < 8; row++)
             {
                 var c = basePos + r * (row * 1.4f + 0.7f) + Vector3.up * (row * 0.8f + 0.4f);
-                stone.Box(c, new Vector3(len, 0.8f, 1.4f), d);
+                stone.Box(c, new Vector3(1.4f, 0.8f, len), d);
                 // publiek op de trede (voorkant + bovenkant)
                 var top = c + Vector3.up * 0.41f;
                 var fl = top - d * len / 2 - r * 0.7f;
@@ -366,9 +366,9 @@ public class LiveTrack : MonoBehaviour
                 seats.Quad(fr, br, bl, fl, new Vector2(len / 6f, 0), new Vector2(len / 6f, 0.25f), new Vector2(0, 0.25f), new Vector2(0, 0));
             }
             var back = basePos + r * 11.5f;
-            roof.Box(back + Vector3.up * 6f, new Vector3(len, 12f, 0.5f), d);
-            roof.Box(basePos + r * 5.5f + Vector3.up * 12.2f, new Vector3(len + 2f, 0.4f, 12.5f), d);
-            stone.Box(basePos + r * 5.5f + Vector3.up * 11.7f - r * 6f, new Vector3(len, 0.6f, 0.3f), d);
+            roof.Box(back + Vector3.up * 6f, new Vector3(0.5f, 12f, len), d);
+            roof.Box(basePos + r * 5.5f + Vector3.up * 12.2f, new Vector3(12.5f, 0.4f, len + 2f), d);
+            stone.Box(basePos + r * 5.5f + Vector3.up * 11.7f - r * 6f, new Vector3(0.3f, 0.6f, len), d);
         }
         seats.Create("Crowd", transform, crowd);
         stone.Create("Grandstands", transform, concrete);
@@ -380,12 +380,39 @@ public class LiveTrack : MonoBehaviour
         int pi = IndexAtArc(-20f);
         var pd = Path.Direction(pi);
         var pr = Path.Right(pi) * o;
-        var pc = Path.Point(pi) + pr * (BarrierDistance(pi, o) + 9f);
-        pit.Box(pc + Vector3.up * 3.5f, new Vector3(90f, 7f, 10f), pd);
-        pit.Create("PitBuilding", transform, dark);
+        var pc = Path.Point(pi) + pr * (SafeOffset(pi, o, BarrierDistance(pi, o) + 4f, 45f, 6f) + 5f);
+        // lichte gevel met donkere garagepoorten, rode band en een wit dak
+        pit.Box(pc + Vector3.up * 3.5f, new Vector3(10f, 7f, 90f), pd);
+        pit.Create("PitBuilding", transform, concrete);
+        var doors = new MeshBuilder();
+        for (int k = 0; k < 10; k++)
+            doors.Box(pc - pr * 5.02f + pd * (-40.5f + k * 9f) + Vector3.up * 2f, new Vector3(0.1f, 4f, 7f), pd);
+        doors.Create("PitDoors", transform, dark);
         var stripe = new MeshBuilder();
-        stripe.Box(pc + Vector3.up * 5.5f - pr * 5.05f, new Vector3(90.2f, 1.2f, 0.1f), pd);
+        stripe.Box(pc + Vector3.up * 5.6f - pr * 5.05f, new Vector3(0.1f, 1.2f, 90.2f), pd);
         stripe.Create("PitStripe", transform, red);
+    }
+
+    /// <summary>Hoe ver een recht gebouw (halve lengte 'halfLen' langs de weg) van punt i moet staan
+    /// zodat het nergens dichter dan 'margin' meter bij een wegrand komt (ook als de baan verderop draait).</summary>
+    float SafeOffset(int i, int side, float offset, float halfLen, float margin)
+    {
+        var d = Path.Direction(i);
+        var r = Path.Right(i) * side;
+        for (int tries = 0; tries < 12; tries++)
+        {
+            bool ok = true;
+            for (float a = -halfLen; a <= halfLen && ok; a += 5f)
+            {
+                var q = Path.Point(i) + d * a + r * offset;
+                int n = Path.Nearest(q);
+                Path.ClosestOnCenter(q, n, out float dist, out _);
+                if (dist < HalfWidth + margin) ok = false;
+            }
+            if (ok) return offset;
+            offset += 6f;
+        }
+        return offset;
     }
 
     // ---- bomen rondom (niet te dicht bij de baan)
