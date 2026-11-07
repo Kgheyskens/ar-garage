@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "be.thomasmore.ar_garage"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = "27.2.12479018"
 
     compileOptions {

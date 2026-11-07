@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <QCARConfig>
 <Tracking>
-<ModelTarget name="MT_car_porsche" motionHint="adaptive" trackingMode="car" optimizeTrackingFor="default"/>
+<ModelTarget name="MT_car_porsche" motionHint="static" trackingMode="car" optimizeTrackingFor="low_feature_objects"/>
 
 </Tracking>
 

@@ -73,6 +73,11 @@ public class GarageController : MonoBehaviour
         }
 
         var go = Instantiate(prefab, ct.target, false);
+        // het nulpunt van het prefab = het nulpunt van de Model Target (midden van de auto op de grond),
+        // ook als de root van het prefab per ongeluk niet op 0,0,0 bewaard is
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.identity;
+        go.transform.localScale = Vector3.one;
         current = go.GetComponent<CarRig>();
         if (current == null) Debug.LogError($"[Garage] prefab '{carKey}' mist een CarRig");
     }
