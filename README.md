@@ -97,5 +97,5 @@ Zonder Unity-export: zet `lib/unity/unity_backend.dart` op `real_unity_stub.dart
 ## Bronnen en licenties
 
 - Circuit-layouts: [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT-licentie (zie `tools/circuits/`). De posters zijn eigen ontwerpen; StreetForge is niet verbonden met Formule 1 of de circuits.
-- Porsche 911 Carrera 4S 3D-model: [Lionsharp Studios op Sketchfab](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf), CC BY-SA 4.0.
+- Porsche-overlay (`unity/StreetForge/Assets/Cars/Porsche/car_porsche.glb`): gebaseerd op ["(FREE) Porsche 911 Carrera 4S"](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf) door [Karol Miklas](https://sketchfab.com/karolmiklas), CC BY-SA 4.0. Aangepast (geschaald, vereenvoudigd, materialen) met `tools/models/prep_porsche.py`; de aangepaste versie valt onder dezelfde licentie.
 - Unity in Flutter: [flutter_unity_widget](https://github.com/juicycleff/flutter-unity-view-widget) (MIT), branch `experimental/unity_6000`.
