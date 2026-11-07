@@ -1,22 +1,69 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import 'mock_unity_bridge.dart';
 import 'unity_backend.dart';
 import 'unity_bridge.dart';
 
 /// Toont de echte Unity-view, of een mock-view met testknoppen.
-class ArView extends StatelessWidget {
-  const ArView({super.key, required this.bridge, this.mockTargetName = 'MT_car_a', this.mockTargetKind = 'car'});
+///
+/// Bij de echte Unity vragen we eerst zelf de camera-toestemming. Laat je dat aan
+/// Vuforia over, dan pauzeert Android de app midden in het opstarten van Unity
+/// en blijft het beeld soms zwart.
+class ArView extends StatefulWidget {
+  const ArView({super.key, required this.bridge, this.mockTargetName = 'MT_car_porsche', this.mockTargetKind = 'car'});
 
   final UnityBridge bridge;
   final String mockTargetName;
   final String mockTargetKind;
 
   @override
+  State<ArView> createState() => _ArViewState();
+}
+
+class _ArViewState extends State<ArView> {
+  PermissionStatus? _camera;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.bridge is! MockUnityBridge) _askCamera();
+  }
+
+  Future<void> _askCamera() async {
+    final status = await Permission.camera.request();
+    if (mounted) setState(() => _camera = status);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final b = bridge;
+    final b = widget.bridge;
     if (b is MockUnityBridge) {
-      return _MockArView(bridge: b, targetName: mockTargetName, targetKind: mockTargetKind);
+      return _MockArView(bridge: b, targetName: widget.mockTargetName, targetKind: widget.mockTargetKind);
+    }
+    if (_camera == null) {
+      return const ColoredBox(color: Colors.black, child: Center(child: CircularProgressIndicator()));
+    }
+    if (!_camera!.isGranted) {
+      return ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.no_photography_outlined, size: 48, color: Colors.white54),
+              const SizedBox(height: 12),
+              const Text('StreetForge heeft je camera nodig voor AR.',
+                  textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _camera!.isPermanentlyDenied ? openAppSettings : _askCamera,
+                child: Text(_camera!.isPermanentlyDenied ? 'Open instellingen' : 'Toestaan'),
+              ),
+            ]),
+          ),
+        ),
+      );
     }
     return buildRealUnityView(b);
   }

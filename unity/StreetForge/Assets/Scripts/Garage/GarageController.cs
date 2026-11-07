@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 /// <summary>
-/// Logica van de Garage-scène (Robin).
+/// Logica van de Garage-scène.
 /// - Elke fysieke auto heeft een Model Target met een TargetReporter (kind = "car").
 /// - Bij loadModel / loadConfiguration wordt het juiste prefab op het bijhorende target gezet.
 /// - Kleur- en onderdeelwissels gaan naar de CarRig; daarna gaat configurationState terug naar Flutter.
@@ -14,8 +14,8 @@ public class GarageController : MonoBehaviour
     [Serializable]
     public class CarTarget
     {
-        public string carAssetKey;   // bv. "car_a"
-        public Transform target;     // het Model Target-GameObject (MT_car_a)
+        public string carAssetKey;   // bv. "car_porsche"
+        public Transform target;     // het Model Target-GameObject (MT_car_porsche)
     }
 
     public AssetCatalog catalog;

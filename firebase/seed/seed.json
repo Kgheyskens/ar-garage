@@ -1,31 +1,17 @@
 {
   "carModels": {
-    "car_a": {
-      "brand": "TODO merk A",
-      "model": "Auto A",
+    "car_porsche": {
+      "brand": "Porsche",
+      "model": "911 Carrera 4S",
       "variant": "",
-      "basePrice": 28500,
+      "basePrice": 154900,
       "baseStats": {
-        "grip": 55,
-        "topSpeed": 60,
-        "acceleration": 50
+        "grip": 70,
+        "topSpeed": 68,
+        "acceleration": 72
       },
-      "modelTargetName": "MT_car_a",
-      "assetKey": "car_a",
-      "thumbnailUrl": ""
-    },
-    "car_b": {
-      "brand": "TODO merk B",
-      "model": "Auto B",
-      "variant": "",
-      "basePrice": 34000,
-      "baseStats": {
-        "grip": 60,
-        "topSpeed": 55,
-        "acceleration": 60
-      },
-      "modelTargetName": "MT_car_b",
-      "assetKey": "car_b",
+      "modelTargetName": "MT_car_porsche",
+      "assetKey": "car_porsche",
       "thumbnailUrl": ""
     }
   },
@@ -35,8 +21,7 @@
       "name": "Sportvelgen 18\"",
       "price": 1450,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 8,
@@ -50,8 +35,7 @@
       "name": "Offroadbanden",
       "price": 1100,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 12,
@@ -65,8 +49,7 @@
       "name": "GT-spoiler",
       "price": 900,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 10,
@@ -80,8 +63,7 @@
       "name": "Ducktail",
       "price": 600,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 5,
@@ -95,8 +77,7 @@
       "name": "Dakdrager",
       "price": 350,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 0,
@@ -110,8 +91,7 @@
       "name": "Carbon spiegels",
       "price": 480,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 0,
@@ -125,8 +105,7 @@
       "name": "Racestrepen",
       "price": 250,
       "compatibleModelIds": [
-        "car_a",
-        "car_b"
+        "car_porsche"
       ],
       "statModifiers": {
         "grip": 0,

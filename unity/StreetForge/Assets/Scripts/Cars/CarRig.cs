@@ -20,7 +20,7 @@ public class CarRig : MonoBehaviour
         public GameObject[] defaultParts;
     }
 
-    public string assetKey = "car_a";
+    public string assetKey = "car_porsche";
 
     [Header("Lak")]
     public Renderer[] paintRenderers;

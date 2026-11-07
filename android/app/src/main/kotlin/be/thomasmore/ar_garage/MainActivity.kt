@@ -1,5 +1,5 @@
 package be.thomasmore.ar_garage
 
-import io.flutter.embedding.android.FlutterActivity
+import com.xraph.plugin.flutter_unity_widget.FlutterUnityActivity
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterUnityActivity()

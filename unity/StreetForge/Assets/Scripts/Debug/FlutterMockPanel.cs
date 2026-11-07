@@ -3,12 +3,12 @@ using UnityEngine;
 /// <summary>
 /// Alleen in de Editor: knoppen die zich voordoen als Flutter.
 /// Zet dit op hetzelfde GameObject als FlutterBridge (Bootstrap-scène).
-/// Zo kan Robin de garage testen zonder Flutter-app.
+/// Zo kan je de garage testen zonder Flutter-app.
 /// </summary>
 public class FlutterMockPanel : MonoBehaviour
 {
 #if UNITY_EDITOR
-    public string[] carKeys = { "car_a", "car_b" };
+    public string[] carKeys = { "car_porsche" };
     public string[] partKeys = { "wheels_sport_01", "wheels_offroad_01", "spoiler_gt_01", "roof_rack_01" };
     public string[] colors = { "#C0392B", "#1F3A93", "#F1C40F", "#111111" };
 

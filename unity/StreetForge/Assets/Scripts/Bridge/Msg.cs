@@ -10,6 +10,7 @@ public static class Msg
     public const string LoadConfiguration = "loadConfiguration";
     public const string StartRace = "startRace";
     public const string Steer = "steer";
+    public const string SetCameraMode = "setCameraMode";
 
     // Unity → Flutter
     public const string SceneReady = "sceneReady";

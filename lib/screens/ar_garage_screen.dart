@@ -167,7 +167,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: ArView(bridge: _bridge, mockTargetName: car?.modelTargetName ?? 'MT_car_a'),
+            child: ArView(bridge: _bridge, mockTargetName: car?.modelTargetName ?? 'MT_car_porsche'),
           ),
           if (car != null && !_tracked)
             Align(

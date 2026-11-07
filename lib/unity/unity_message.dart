@@ -11,6 +11,7 @@ class MsgType {
   static const loadConfiguration = 'loadConfiguration';
   static const startRace = 'startRace';
   static const steer = 'steer';
+  static const setCameraMode = 'setCameraMode';
 
   // Unity → Flutter
   static const sceneReady = 'sceneReady';

@@ -9,7 +9,7 @@ import '../services.dart';
 import '../unity/ar_view.dart';
 import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
-import '../widgets/joystick.dart';
+import '../widgets/race_controls.dart';
 
 enum _Phase { loading, scanning, ready, countdown, racing, finished }
 
@@ -35,6 +35,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
   Configuration? _config;
 
   bool _trackVisible = false;
+  bool _chase = false; // true = 3rd-person camera achter de auto, false = AR (camera van de gsm)
   String? _wrongTarget; // naam van een andere poster die de camera ziet
   int _countdown = 3;
   Timer? _countdownTimer;
@@ -135,7 +136,13 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
     }
   }
 
+  void _setChase(bool on) {
+    setState(() => _chase = on);
+    _bridge.send(UnityMessage(MsgType.setCameraMode, {'mode': on ? 'chase' : 'ar'}));
+  }
+
   void _startCountdown() {
+    _setChase(true); // racen doe je standaard achter je auto, zoals in een racegame
     setState(() {
       _phase = _Phase.countdown;
       _countdown = 3;
@@ -177,6 +184,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
         backgroundColor: Colors.black38,
         title: Text(track?.name ?? 'AR Race'),
         actions: [
+          if (_phase.index >= _Phase.ready.index)
+            IconButton(
+              tooltip: _chase ? 'AR-weergave' : 'Achter de auto',
+              icon: Icon(_chase ? Icons.view_in_ar : Icons.videocam_outlined),
+              onPressed: () => _setChase(!_chase),
+            ),
           if (track != null)
             IconButton(
               tooltip: 'Leaderboard',
@@ -198,7 +211,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
           _hint('Dit is een andere poster. Scan ${track?.name}.')
         else if (_phase == _Phase.scanning)
           _hint('Richt je camera op de poster van ${track?.name}'),
-        if (_phase.index >= _Phase.ready.index && _phase != _Phase.finished && !_trackVisible)
+        if (!_chase && _phase.index >= _Phase.ready.index && _phase != _Phase.finished && !_trackVisible)
           _hint('Track uit beeld: richt terug op de poster'),
         if (_phase == _Phase.ready) _readyPanel(),
         if (_phase == _Phase.countdown)
@@ -208,7 +221,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> {
           ),
         if (_phase == _Phase.racing) ...[
           Positioned(top: 100, right: 16, child: _lapCounter()),
-          Positioned(left: 24, bottom: 32, child: SafeArea(child: Joystick(onChanged: _steer))),
+          Align(alignment: Alignment.bottomCenter, child: RaceControls(onInput: _steer)),
         ],
         if (_phase == _Phase.finished) _resultPanel(),
       ]),
