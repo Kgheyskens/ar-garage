@@ -1,0 +1,475 @@
+using System.Collections;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+/// <summary>
+/// De live-race: je "duikt" vanaf de poster in het circuit op ware grootte en racet met je build.
+///
+/// Zet dit op één leeg GameObject "RaceWorld" in de Race-scène en vul de materialen in
+/// (een URP Lit- en een URP Unlit-materiaal; daar worden alle circuitmaterialen van afgeleid).
+///
+/// Berichten van Flutter:
+/// - setCameraMode {mode: "live"}  → circuit bouwen, camera-intro boven de startgrid → liveReady {points}
+/// - setCameraMode {mode: "ar"}    → terug naar de poster (race stopt)
+/// - startRace {laps}              → auto op de grid, startlichten → raceCountdown {lights, go}
+/// - steer {x, y}                  → x = sturen -1..1, y = gas 1 / rem -1
+/// Berichten naar Flutter: liveReady, raceCountdown, raceTelemetry {kmh, u, v}, lapCompleted, raceFinished.
+///
+/// Editor zonder Flutter: toon een poster aan de webcam, druk L (live + start), pijltjes/WASD = rijden, Esc = terug.
+/// </summary>
+[DefaultExecutionOrder(-50)]
+public class RaceWorld : MonoBehaviour
+{
+    public static RaceWorld Instance { get; private set; }
+
+    [Header("Materialen (verplicht: zorgen dat de shaders in de build zitten)")]
+    public Material litMaterial;     // URP/Lit
+    public Material unlitMaterial;   // URP/Unlit
+
+    [Header("Auto")]
+    public AssetCatalog catalog;
+    [Tooltip("Lengte van de auto in het live-circuit, in meter")]
+    public float carLength = 4.5f;
+
+    [Header("Circuit")]
+    [Tooltip("Lengte van één ronde in meter (ingekort t.o.v. het echte circuit, ~45 s per ronde)")]
+    public float lapLength = 2000f;
+    public float roadWidth = 11f;
+    [Tooltip("Maximale afstand van de wegrand tot de vangrail")]
+    public float runoff = 20f;
+    [Tooltip("Haarspeldbochten worden verzacht tot minstens deze straal")]
+    public float minCornerRadius = 9f;
+    [Tooltip("Het live-circuit staat ver onder de AR-wereld, zodat ze elkaar nooit zien")]
+    public Vector3 worldOffset = new(0, -3000, 0);
+
+    [Header("Rijgedrag (bij stats 0 → 100), in m/s")]
+    public Vector2 topSpeed = new(52f, 75f);
+    public Vector2 acceleration = new(8f, 13f);
+    public Vector2 steerRate = new(58f, 80f);           // graden/s
+    public float brakeDecel = 26f;
+    public float rollingDrag = 0.05f;
+    public float steerSmoothing = 9f;
+    public float grassLimit = 0.42f;                     // × topsnelheid
+    public float gravelLimit = 0.24f;
+
+    [Header("Sfeer")]
+    public Color skyColor = new(0.56f, 0.73f, 0.92f);
+    public Color fogColor = new(0.72f, 0.8f, 0.88f);
+
+    // --- toestand
+    enum Phase { Off, Intro, Grid, Countdown, Racing, Finished }
+    Phase phase = Phase.Off;
+
+    readonly Dictionary<string, LiveTrack> built = new();
+    LiveTrack live;
+    Transform root, car;
+    WheelSpinner wheels;
+    ChaseCamera chaseCam;
+    Camera arCamera;
+    RaceController poster;
+
+    float statGrip = 50, statSpeed = 50, statAcc = 50;
+    float speed, heading, steer;
+    Vector2 input;
+    int nearest, progress, lastNearest;
+    int lapsTotal = 3, lapsDone;
+    float raceTime, lapStart, bestLap;
+    float telemetryTimer;
+    Coroutine countdown;
+
+    // sfeer van de AR-modus, om terug te zetten
+    bool savedFog;
+    Color savedAmbient;
+
+    void Awake()
+    {
+        Instance = this;
+        root = new GameObject("LiveWorld").transform;
+        root.position = worldOffset;
+    }
+
+    void OnEnable() => FlutterBridge.MessageReceived += Handle;
+    void OnDisable() => FlutterBridge.MessageReceived -= Handle;
+    void OnDestroy() { if (Instance == this) Instance = null; }
+
+    void Handle(string type, JObject p)
+    {
+        switch (type)
+        {
+            case Msg.SetCameraMode:
+                if ((string)p["mode"] == "live") Enter();
+                else Exit();
+                break;
+            case Msg.StartRace:
+                StartRace(p["laps"]?.Value<int>() ?? 3);
+                break;
+            case Msg.Steer:
+                input = new Vector2(p["x"]?.Value<float>() ?? 0, p["y"]?.Value<float>() ?? 0);
+                break;
+        }
+    }
+
+    // ------------------------------------------------------------------ materialen
+
+    public Material Lit(string name, Texture2D tex, Color color, float smoothness, float metallic = 0f)
+    {
+        var m = litMaterial != null ? new Material(litMaterial) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        m.name = name;
+        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+        m.mainTexture = tex;
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+        m.color = color;
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+        return m;
+    }
+
+    public Material Unlit(string name, Color color)
+    {
+        var m = unlitMaterial != null ? new Material(unlitMaterial) : new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        m.name = name;
+        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+        m.color = color;
+        return m;
+    }
+
+    /// <summary>Gewoon gekleurd URP Lit-materiaal (ook gebruikt door de mini-vangrails op de poster).</summary>
+    public static Material SolidLit(Color color)
+    {
+        if (Instance != null) return Instance.Lit("Solid", null, color, 0.3f);
+        var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+        return m;
+    }
+
+    // ------------------------------------------------------------------ live in / uit
+
+    void Enter()
+    {
+        if (phase != Phase.Off) return;   // al live
+        poster = RaceController.Active;
+        if (poster == null || poster.Track == null)
+        {
+            Debug.LogWarning("[RaceWorld] geen actief circuit (eerst loadConfiguration)");
+            return;
+        }
+        var id = poster.Track.TrackId;
+        foreach (var kv in built) kv.Value.gameObject.SetActive(kv.Key == id);
+        if (!built.TryGetValue(id, out live))
+        {
+            float t0 = Time.realtimeSinceStartup;
+            live = LiveTrack.Build(root, poster.Track, this);
+            built[id] = live;
+            Debug.Log($"[RaceWorld] circuit '{id}' gebouwd in {(Time.realtimeSinceStartup - t0) * 1000:0} ms, {live.Path.Count} punten, {live.Path.Length:0} m");
+        }
+
+        SpawnCar();
+        ResetToGrid(0);
+
+        // AR-camera uit, eigen camera aan
+        if (arCamera == null)
+        {
+            var vb = FindFirstObjectByType<Vuforia.VuforiaBehaviour>();
+            arCamera = vb != null ? vb.GetComponent<Camera>() : Camera.main;
+        }
+        if (arCamera != null) arCamera.enabled = false;
+        EnsureCamera();
+        chaseCam.gameObject.SetActive(true);
+        chaseCam.target = car;
+        chaseCam.StartIntro(2.4f);
+
+        savedFog = RenderSettings.fog;
+        savedAmbient = RenderSettings.ambientLight;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = fogColor;
+        RenderSettings.fogStartDistance = 350f;
+        RenderSettings.fogEndDistance = 1500f;
+
+        // liggend racen (Flutter vraagt hetzelfde aan; zo zijn ze het altijd eens)
+        Screen.autorotateToPortrait = false;
+        Screen.autorotateToPortraitUpsideDown = false;
+        Screen.autorotateToLandscapeLeft = true;
+        Screen.autorotateToLandscapeRight = true;
+        Screen.orientation = ScreenOrientation.AutoRotation;
+
+        phase = Phase.Intro;
+        StartCoroutine(IntroDone(2.4f));
+
+        // het parcours van de poster (genormaliseerd) voor de minimap in Flutter
+        var pts = new List<float[]>();
+        foreach (var uv in poster.Track.PosterUV) pts.Add(new[] { Round(uv.x), Round(uv.y) });
+        FlutterBridge.Send(Msg.LiveReady, new { trackId = id, points = pts });
+    }
+
+    static float Round(float f) => Mathf.Round(f * 10000f) / 10000f;
+
+    IEnumerator IntroDone(float t)
+    {
+        yield return new WaitForSeconds(t);
+        if (phase == Phase.Intro) phase = Phase.Grid;
+    }
+
+    void Exit()
+    {
+        if (phase == Phase.Off) return;
+        if (countdown != null) StopCoroutine(countdown);
+        phase = Phase.Off;
+        input = Vector2.zero;
+        if (live != null) live.gameObject.SetActive(false);
+        if (car != null) Destroy(car.gameObject);
+        car = null;
+        if (chaseCam != null) chaseCam.gameObject.SetActive(false);
+        if (arCamera != null) arCamera.enabled = true;
+        RenderSettings.fog = savedFog;
+        RenderSettings.ambientLight = savedAmbient;
+        Screen.orientation = ScreenOrientation.Portrait;
+    }
+
+    void EnsureCamera()
+    {
+        if (chaseCam != null) return;
+        var go = new GameObject("LiveCamera");
+        var cam = go.AddComponent<Camera>();
+        cam.depth = 50;
+        cam.nearClipPlane = 0.2f;
+        cam.farClipPlane = 1800f;
+        cam.fieldOfView = 58f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = skyColor;
+        chaseCam = go.AddComponent<ChaseCamera>();
+        chaseCam.carLength = carLength;
+        go.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------ auto
+
+    void SpawnCar()
+    {
+        if (car != null) Destroy(car.gameObject);
+        var cfg = poster.Config;
+        statGrip = cfg.grip; statSpeed = cfg.topSpeed; statAcc = cfg.acceleration;
+
+        var prefab = catalog != null ? catalog.Car(cfg.carKey) : null;
+        GameObject go;
+        if (prefab != null)
+        {
+            go = Instantiate(prefab, live.transform, false);
+            var rig = go.GetComponent<CarRig>();
+            if (rig != null)
+            {
+                if (!string.IsNullOrEmpty(cfg.colorHex)) rig.ApplyColor(cfg.colorHex);
+                if (cfg.parts != null)
+                    foreach (var kv in cfg.parts)
+                        if (System.Enum.TryParse<Slot>(kv.Key, out var slot))
+                            rig.ApplyPart(slot, catalog.Part((string)kv.Value), (string)kv.Value);
+            }
+        }
+        else
+        {
+            ColorUtility.TryParseHtmlString(string.IsNullOrEmpty(cfg.colorHex) ? "#C0392B" : cfg.colorHex, out var c);
+            go = PlaceholderCar.Create(live.transform, c);
+        }
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.identity;
+        RaceController.ScaleToLength(go, carLength);
+        car = go.transform;
+        wheels = WheelSpinner.Attach(go);
+    }
+
+    void ResetToGrid(int slot)
+    {
+        speed = 0; steer = 0; input = Vector2.zero;
+        live.GridSlot(slot, out var pos, out var dir, out int idx);
+        heading = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        car.localPosition = pos;
+        car.localRotation = Quaternion.Euler(0, heading, 0);
+        nearest = idx;
+        lastNearest = idx;
+        // afstand (in punten) tot de startlijn telt negatief, zodat ronde 1 start bij het passeren van de lijn
+        progress = idx > live.Path.Count / 2 ? idx - live.Path.Count : idx;
+        live.SetLights(0);
+    }
+
+    // ------------------------------------------------------------------ race
+
+    void StartRace(int laps)
+    {
+        if (phase == Phase.Off) Enter();
+        if (phase == Phase.Off || live == null) return;
+        if (countdown != null) StopCoroutine(countdown);
+        lapsTotal = Mathf.Max(1, laps);
+        bool fromFinish = phase == Phase.Finished || phase == Phase.Racing;
+        ResetToGrid(0);
+        if (fromFinish && chaseCam != null) chaseCam.SnapToTarget();
+        countdown = StartCoroutine(Countdown());
+    }
+
+    IEnumerator Countdown()
+    {
+        while (phase == Phase.Intro) yield return null;
+        phase = Phase.Countdown;
+        yield return new WaitForSeconds(0.6f);
+        for (int k = 1; k <= 5; k++)
+        {
+            live.SetLights(k);
+            FlutterBridge.Send(Msg.RaceCountdown, new { lights = k, go = false });
+            yield return new WaitForSeconds(0.8f);
+        }
+        yield return new WaitForSeconds(Random.Range(0.3f, 1.2f));
+        live.SetLights(0);
+        FlutterBridge.Send(Msg.RaceCountdown, new { lights = 0, go = true });
+        lapsDone = 0;
+        raceTime = 0;
+        lapStart = 0;
+        bestLap = float.MaxValue;
+        phase = Phase.Racing;
+        countdown = null;
+    }
+
+    void Update()
+    {
+        EditorKeys();
+        // live.Path is null na een script-hercompilatie tijdens Play mode: dan niets doen
+        if (car == null || live == null || live.Path == null) return;
+        float dt = Time.deltaTime;
+        if (phase == Phase.Racing)
+        {
+            raceTime += dt;
+            Drive(dt, input);
+            UpdateProgress();
+        }
+        else if (phase == Phase.Finished)
+        {
+            // uitrollen na de finish: rustig afremmen tot stilstand, rechtdoor, nooit achteruit
+            speed = Mathf.MoveTowards(speed, 0f, 9f * dt);
+            Drive(dt, Vector2.zero);
+        }
+
+        wheels?.Spin(speed, dt);
+        if (chaseCam != null) chaseCam.speed01 = Mathf.Clamp01(speed / Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f));
+
+        telemetryTimer -= dt;
+        if (telemetryTimer <= 0 && (phase == Phase.Racing || phase == Phase.Finished))
+        {
+            telemetryTimer = 0.1f;
+            var lp = car.localPosition;
+            FlutterBridge.Send(Msg.RaceTelemetry, new
+            {
+                kmh = Mathf.RoundToInt(Mathf.Abs(speed) * 3.6f),
+                u = Round(lp.x / live.Scale),
+                v = Round(lp.z / live.Scale),
+            });
+        }
+    }
+
+    void Drive(float dt, Vector2 inp)
+    {
+        var path = live.Path;
+        float vMax = Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f);
+        float acc = Mathf.Lerp(acceleration.x, acceleration.y, statAcc / 100f);
+        float maxSteer = Mathf.Lerp(steerRate.x, steerRate.y, statGrip / 100f);
+        float gripBonus = Mathf.Lerp(0.9f, 1.1f, statGrip / 100f);
+
+        nearest = path.Nearest(car.localPosition, nearest);
+        path.ClosestOnCenter(car.localPosition, nearest, out float dist, out int side);
+        var surface = live.SurfaceAt(nearest, dist, side);
+        float limit = surface switch
+        {
+            Surface.Grass => vMax * grassLimit * gripBonus,
+            Surface.Gravel => vMax * gravelLimit * gripBonus,
+            _ => vMax,
+        };
+
+        float throttle = Mathf.Clamp(inp.y, -1f, 1f);
+        if (throttle > 0.01f)
+            speed += throttle * acc * Mathf.Clamp01(1f - speed / limit) * dt;
+        else if (throttle < -0.01f)
+            speed += throttle * (speed > 0.5f ? brakeDecel : acc * 0.5f) * dt;   // remmen, daarna achteruit
+        speed -= speed * rollingDrag * dt;
+        if (speed > limit) speed = Mathf.MoveTowards(speed, limit, (surface == Surface.Gravel ? 22f : 12f) * dt);
+        speed = Mathf.Max(speed, -9f);
+
+        steer = Mathf.Lerp(steer, Mathf.Clamp(inp.x, -1f, 1f), 1f - Mathf.Exp(-steerSmoothing * dt));
+        float v = Mathf.Abs(speed) / vMax;
+        float steerCurve = Mathf.Clamp01(Mathf.Abs(speed) / (vMax * 0.12f)) * Mathf.Lerp(1f, 0.42f, v);
+        heading += steer * maxSteer * steerCurve * Mathf.Sign(speed) * dt;
+
+        var fwd = Quaternion.Euler(0, heading, 0) * Vector3.forward;
+        var pos = car.localPosition + fwd * speed * dt;
+
+        // vangrail: niet verder dan de vangrail (min. halve autobreedte); botsen kost snelheid
+        var c2 = path.ClosestOnCenter(pos, nearest, out float d2, out int side2);
+        float wall = live.BarrierDistance(nearest, side2) - 1.0f;
+        if (d2 > wall)
+        {
+            var outward = (pos - c2); outward.y = 0; outward.Normalize();
+            pos = c2 + outward * wall;
+            var along = path.Direction(nearest) * Mathf.Sign(Vector3.Dot(fwd, path.Direction(nearest)));
+            var newFwd = Vector3.Slerp(fwd, along, 0.4f);
+            heading = Mathf.Atan2(newFwd.x, newFwd.z) * Mathf.Rad2Deg;
+            speed *= 0.6f;
+        }
+        pos.y = 0;
+
+        car.localPosition = pos;
+        // overhellen in de bocht, duiken bij het remmen, trillen op kerbs/grind
+        float roll = -steer * Mathf.Clamp01(v) * 3.5f;
+        float pitch = throttle < -0.01f && speed > 1f ? 1.2f : (throttle > 0.01f ? -0.6f : 0f);
+        float shake = surface == Surface.Kerb || surface == Surface.Gravel ? Mathf.Sin(Time.time * 60f) * 0.6f * Mathf.Clamp01(v * 3f) : 0f;
+        car.localRotation = Quaternion.Euler(pitch + shake, heading, roll);
+    }
+
+    void UpdateProgress()
+    {
+        int n = live.Path.Count;
+        int delta = nearest - lastNearest;
+        if (delta > n / 2) delta -= n;
+        if (delta < -n / 2) delta += n;
+        progress += delta;
+        lastNearest = nearest;
+
+        if (progress >= (lapsDone + 1) * n)
+        {
+            lapsDone++;
+            float lap = raceTime - lapStart;
+            lapStart = raceTime;
+            bestLap = Mathf.Min(bestLap, lap);
+            int ms = Mathf.RoundToInt(lap * 1000);
+            Debug.Log($"[Race] ronde {lapsDone}: {ms} ms");
+            FlutterBridge.Send(Msg.LapCompleted, new { lap = lapsDone, ms });
+            if (lapsDone >= lapsTotal)
+            {
+                phase = Phase.Finished;
+                input = Vector2.zero;
+                Debug.Log($"[Race] finish: totaal {raceTime:0.00} s, beste ronde {bestLap:0.00} s (het resultaatscherm staat in de Flutter-app)");
+                FlutterBridge.Send(Msg.RaceFinished, new
+                {
+                    totalMs = Mathf.RoundToInt(raceTime * 1000),
+                    bestLapMs = Mathf.RoundToInt(bestLap * 1000),
+                });
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ editor
+
+    void EditorKeys()
+    {
+#if UNITY_EDITOR
+        if (Input.GetKeyDown(KeyCode.L) && RaceController.Active != null) { Enter(); StartRace(3); }
+        if (Input.GetKeyDown(KeyCode.Escape)) Exit();
+        if (phase != Phase.Off)
+        {
+            float kx = Input.GetAxisRaw("Horizontal"), ky = Input.GetAxisRaw("Vertical");
+            if (kx != 0 || ky != 0) { input = new Vector2(kx, ky); editorKeys = true; }
+            else if (editorKeys) { input = Vector2.zero; editorKeys = false; }
+        }
+#endif
+    }
+#if UNITY_EDITOR
+    bool editorKeys;
+#endif
+}

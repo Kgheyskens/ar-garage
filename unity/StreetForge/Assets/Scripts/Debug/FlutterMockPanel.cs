@@ -44,8 +44,13 @@ public class FlutterMockPanel : MonoBehaviour
             }
             if (GUILayout.Button("spoiler verwijderen")) Send("applyPart", "{\"slot\":\"spoiler\",\"assetKey\":null}");
 
-            GUILayout.Label("Race");
-            if (GUILayout.Button("startRace (3 rondes)")) Send("startRace", "{\"laps\":3}");
+            GUILayout.Label("Race (eerst een poster scannen)");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Live")) Send("setCameraMode", "{\"mode\":\"live\"}");
+            if (GUILayout.Button("startRace 3")) Send("startRace", "{\"laps\":3}");
+            if (GUILayout.Button("AR")) Send("setCameraMode", "{\"mode\":\"ar\"}");
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Rijden: pijltjes/WASD");
         }
         GUILayout.EndArea();
     }

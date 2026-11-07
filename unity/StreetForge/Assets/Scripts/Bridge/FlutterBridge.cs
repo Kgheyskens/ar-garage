@@ -79,14 +79,20 @@ public class FlutterBridge : MonoBehaviour
             Send(Msg.SceneReady, new { scene });
             return;
         }
+        // Flutter herhaalt loadScene tot er een sceneReady komt: niet twee keer tegelijk laden
+        if (loadingScene == scene) return;
+        loadingScene = scene;
         var op = SceneManager.LoadSceneAsync(scene);
         // één frame wachten zodat Start() van de scripts in de nieuwe scène gelopen heeft
         op.completed += _ => StartCoroutine(ReadyNextFrame(scene));
     }
 
+    string loadingScene;
+
     System.Collections.IEnumerator ReadyNextFrame(string scene)
     {
         yield return null;
+        loadingScene = null;
         Send(Msg.SceneReady, new { scene });
     }
 }

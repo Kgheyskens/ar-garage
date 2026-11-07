@@ -11,9 +11,18 @@ import 'unity_bridge.dart';
 /// Vuforia over, dan pauzeert Android de app midden in het opstarten van Unity
 /// en blijft het beeld soms zwart.
 class ArView extends StatefulWidget {
-  const ArView({super.key, required this.bridge, this.mockTargetName = 'MT_car_porsche', this.mockTargetKind = 'car'});
+  const ArView({
+    super.key,
+    required this.bridge,
+    this.mockTargetName = 'MT_car_porsche',
+    this.mockTargetKind = 'car',
+    this.loading = false,
+  });
 
   final UnityBridge bridge;
+  /// true zolang de Unity-scène nog niet klaar is: toont een zwart laadscherm
+  /// (anders zie je even de vorige scène, bv. de garage als je naar de race gaat).
+  final bool loading;
   final String mockTargetName;
   final String mockTargetKind;
 
@@ -65,7 +74,28 @@ class _ArViewState extends State<ArView> {
         ),
       );
     }
-    return buildRealUnityView(b);
+    return Stack(children: [
+      Positioned.fill(child: buildRealUnityView(b)),
+      Positioned.fill(
+        child: IgnorePointer(
+          ignoring: !widget.loading,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 350),
+            opacity: widget.loading ? 1 : 0,
+            child: const ColoredBox(
+              color: Colors.black,
+              child: Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  CircularProgressIndicator(color: Colors.white),
+                  SizedBox(height: 16),
+                  Text('Camera wordt gestart…', style: TextStyle(color: Colors.white70)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 

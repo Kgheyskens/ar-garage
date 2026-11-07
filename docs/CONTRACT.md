@@ -28,9 +28,9 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `applyColor` | `{ "hex": "#C0392B" }` | Kleur gekozen |
 | `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_sport_01" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
 | `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "parts": { "wheels": "wheels_sport_01", "spoiler": "spoiler_gt_01" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
-| `startRace` | `{ "laps": 3 }` | Na de countdown in de race |
+| `startRace` | `{ "laps": 3 }` | Na `liveReady` (en bij "Opnieuw"): auto op de grid, Unity doet de startlichten |
 | `steer` | `{ "x": -1..1, "y": -1..1 }` | x = sturen, y = gas (1) / rem (-1), ±20× per seconde |
-| `setCameraMode` | `{ "mode": "chase" \| "ar" }` | Chase = 3rd-person camera achter de auto; AR = camera van de gsm. Bij start van de race automatisch chase |
+| `setCameraMode` | `{ "mode": "live" \| "ar" }` | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
 
 ### Unity → Flutter
 
@@ -43,6 +43,9 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `configurationState` | zelfde vorm als `loadConfiguration` | Na elke wijziging aan de auto |
 | `lapCompleted` | `{ "lap": 1, "ms": 31245 }` | Ronde voorbij |
 | `raceFinished` | `{ "totalMs": 95012, "bestLapMs": 30877 }` | Race voorbij |
+| `liveReady` | `{ "trackId": "spa", "points": [[u, v], ...] }` | Live-circuit gebouwd, camera-intro gestart. `points` = parcours van de poster (genormaliseerd) voor de minimap |
+| `raceCountdown` | `{ "lights": 0..5, "go": false }` | Startlichten; `go: true` = lichten uit, racen |
+| `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05 }` | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
 
 **Taakverdeling van de logica:** Flutter is eigenaar van de data. Prijs en stats worden in Flutter berekend (`lib/logic/totals.dart`) en meegegeven. Unity toont alleen wat het krijgt en meldt wat er gemonteerd is.
 

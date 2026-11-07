@@ -14,7 +14,7 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
+  m_Fog: 1
   m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   m_FogMode: 3
   m_FogDensity: 0.01
@@ -433,13 +433,6 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
   trackReporter: {fileID: 1857441502}
   carLength: 0.028
-  topSpeed: {x: 0.1, y: 0.22}
-  acceleration: {x: 0.08, y: 0.24}
-  steerRate: {x: 110, y: 190}
-  grassFactor: {x: 0.4, y: 0.65}
-  brakeDecel: 0.45
-  rollingDrag: 0.35
-  steerSmoothing: 10
 --- !u!114 &506208213
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -646,13 +639,6 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
   trackReporter: {fileID: 478226473}
   carLength: 0.028
-  topSpeed: {x: 0.1, y: 0.22}
-  acceleration: {x: 0.08, y: 0.24}
-  steerRate: {x: 110, y: 190}
-  grassFactor: {x: 0.4, y: 0.65}
-  brakeDecel: 0.45
-  rollingDrag: 0.35
-  steerSmoothing: 10
 --- !u!114 &1075666521
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -888,13 +874,6 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
   trackReporter: {fileID: 1043399887}
   carLength: 0.028
-  topSpeed: {x: 0.1, y: 0.22}
-  acceleration: {x: 0.08, y: 0.24}
-  steerRate: {x: 110, y: 190}
-  grassFactor: {x: 0.4, y: 0.65}
-  brakeDecel: 0.45
-  rollingDrag: 0.35
-  steerSmoothing: 10
 --- !u!114 &1793989899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1053,9 +1032,73 @@ MonoBehaviour:
   mTrackingOptimization: 0
   mTrackingOptimizationNeedsUpgrade: 0
   mPreview: {fileID: 1857441503}
+--- !u!1 &1874855315
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1874855316}
+  - component: {fileID: 1874855317}
+  m_Layer: 0
+  m_Name: RaceWorld
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1874855316
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874855315}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1874855317
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874855315}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b0edbeed9f9d3f46a580ffdb51a627a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RaceWorld
+  litMaterial: {fileID: 2100000, guid: ed16f2c0731ffb7468c21607236f0553, type: 2}
+  unlitMaterial: {fileID: 2100000, guid: bf584b5f80ff8c24db14d00dffb07ce7, type: 2}
+  catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
+  carLength: 4.5
+  lapLength: 2000
+  roadWidth: 11
+  runoff: 20
+  minCornerRadius: 9
+  worldOffset: {x: 0, y: -3000, z: 0}
+  topSpeed: {x: 52, y: 75}
+  acceleration: {x: 8, y: 13}
+  steerRate: {x: 58, y: 80}
+  brakeDecel: 26
+  rollingDrag: 0.05
+  steerSmoothing: 9
+  grassLimit: 0.42
+  gravelLimit: 0.24
+  skyColor: {r: 0.56, g: 0.73, b: 0.92, a: 1}
+  fogColor: {r: 0.72, g: 0.8, b: 0.88, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 203844589}
   - {fileID: 1773647773}
+  - {fileID: 1874855316}

@@ -54,6 +54,16 @@ class MockUnityBridge implements UnityBridge {
           'parts': Map<String, String>.from((p['parts'] as Map?) ?? {}),
         });
         _emitState();
+      case MsgType.setCameraMode:
+        if (p['mode'] == 'live') {
+          // een cirkel als nep-circuit voor de minimap
+          final pts = [
+            for (var i = 0; i < 60; i++) [0.3 * cos(i / 60 * 2 * pi), 0.2 * sin(i / 60 * 2 * pi)],
+          ];
+          _emit(UnityMessage(MsgType.liveReady, {'trackId': 'mock', 'points': pts}));
+        } else {
+          _raceId++; // lopende nep-race stoppen
+        }
       case MsgType.startRace:
         _fakeRace((p['laps'] as num?)?.toInt() ?? 3);
       case MsgType.steer:
@@ -90,12 +100,32 @@ class MockUnityBridge implements UnityBridge {
     });
   }
 
+  int _raceId = 0;
+
   Future<void> _fakeRace(int laps) async {
+    final id = ++_raceId;
+    bool stopped() => id != _raceId || _incoming.isClosed;
+    for (var k = 1; k <= 5; k++) {
+      await Future.delayed(const Duration(milliseconds: 700));
+      if (stopped()) return;
+      _emit(UnityMessage(MsgType.raceCountdown, {'lights': k, 'go': false}));
+    }
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (stopped()) return;
+    _emit(UnityMessage(MsgType.raceCountdown, {'lights': 0, 'go': true}));
+
     var total = 0;
     var best = 1 << 30;
     for (var lap = 1; lap <= laps; lap++) {
-      final ms = 28000 + _rng.nextInt(6000);
-      await Future.delayed(const Duration(seconds: 3));
+      final ms = 42000 + _rng.nextInt(6000);
+      // 8 s per nep-ronde, met telemetrie voor de HUD
+      for (var t = 0; t < 80; t++) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        if (stopped()) return;
+        final a = (t / 80) * 2 * pi;
+        _emit(UnityMessage(MsgType.raceTelemetry,
+            {'kmh': 120 + _rng.nextInt(120), 'u': 0.3 * cos(a), 'v': 0.2 * sin(a)}));
+      }
       total += ms;
       best = min(best, ms);
       _emit(UnityMessage(MsgType.lapCompleted, {'lap': lap, 'ms': ms}));

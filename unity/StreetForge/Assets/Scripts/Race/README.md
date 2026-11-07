@@ -1,27 +1,28 @@
-# Race (Kay)
+# Race
 
-Scène `Race.unity`, één Image Target per circuit-poster (database `StreetForge_Tracks`):
+Twee delen:
 
-```
-ARCamera
-IT_track_spa               ← Image Target + TargetReporter (kind = track)
-└── Track                  ← RaceTrack (trackJson = Assets/Race/Tracks/spa.track.json) + RaceController
-IT_track_zandvoort
-└── Track                  ← RaceTrack (zandvoort.track.json) + RaceController
-IT_track_monza
-└── Track                  ← RaceTrack (monza.track.json) + RaceController
-```
+**1. AR op de poster (staand)** — per poster een Image Target met als child een GameObject met:
+- `RaceTrack`: leest `Assets/Race/Tracks/<id>.track.json` en bouwt het mini-circuit (vangrails, startportaal) als hologram op de poster.
+- `RaceController`: reageert op `loadConfiguration` met het juiste `trackId` en zet jouw auto klein op de startgrid.
 
-- Posters + parcoursdata komen uit `tools/make_track.py` (echte layouts uit github.com/bacinger/f1-circuits, MIT).
-- Flutter stuurt `trackId` mee in `loadConfiguration`; enkel die RaceController wordt actief (`RaceController.Active`).
-- Zonder echt auto-prefab in de `AssetCatalog` wordt een `PlaceholderCar` gebouwd.
-- Editor: Play, toon een poster aan de webcam → die track wordt actief. Spatie = start, pijltjes/WASD = rijden.
-  De race pauzeert als het target uit beeld is.
+**2. Live-circuit (liggend)** — één GameObject `RaceWorld` in de scène met `RaceWorld`:
+- bouwt bij `setCameraMode {mode:"live"}` het circuit op ware grootte (`LiveTrack`), 3000 m onder de AR-wereld:
+  asfalt met randlijnen, rood-witte kerbs, gras, grindbakken, vangrails/bandenmuren, startgrid,
+  portaal met 5 startlichten, tribunes, pitgebouw en bomen. Alles met code (`ProceduralTextures`, `MeshBuilder`).
+- ingekort tot `lapLength` (2000 m ≈ 45 s per ronde), haarspelden verzacht tot `minCornerRadius`.
+- camera: `ChaseCamera` met een intro (drone-shot boven de grid → achter de auto), snelheidsgevoel via FOV.
+- rijgedrag in m/s, afhankelijk van de stats van je build (grip, topSpeed, acceleration).
+  Gras en grind remmen af, vangrails kosten snelheid, wielen draaien mee (`WheelSpinner`).
 
-Auto-prefabs moeten met hun **voorkant naar +Z** wijzen.
+## Setup in de Race-scène
+1. Maak twee materialen in `Assets/Race/Materials/`: `Race_Lit` (shader *Universal Render Pipeline/Lit*) en
+   `Race_Unlit` (shader *Universal Render Pipeline/Unlit*). Zo zitten die shaders zeker in de build
+   (anders wordt alles paars).
+2. Leeg GameObject `RaceWorld` → component `RaceWorld` → vul `Lit Material`, `Unlit Material` en `Catalog` in.
+3. Lighting-venster (Window → Rendering → Lighting → Environment): zet **Fog** aan (Linear), zodat URP de
+   fog-shadervarianten mee in de build steekt.
 
-Nieuw circuit toevoegen:
-```
-python tools/make_track.py tools/circuits/gb-1948.geojson silverstone "Silverstone" docs/print assets/branding/logo.png
-```
-→ PNG naar de Target Manager (breedte 0.277), JSON naar `unity/Assets/Race/Tracks/`, document in Firestore `tracks`.
+## Testen in de Editor
+Bootstrap openen → Play → mock-paneel **Race** → poster aan de webcam tonen →
+**Live** + **startRace 3** (of toets **L**). Rijden met pijltjes/WASD, **Esc** of **AR** = terug.

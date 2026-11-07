@@ -10,17 +10,18 @@ using UnityEngine;
 /// X = rechts, Z = boven op de afdruk, Y = omhoog uit de poster. Eenheid = meter.
 /// Zet dit script op een leeg GameObject als child van het Image Target.
 ///
-/// Bouwt bij het starten ook de 3D-wereld van het circuit:
-/// - vangrails (rood/wit) langs beide kanten van de weg  → altijd zichtbaar, ook in AR
-/// - de poster als ondergrond                             → enkel in chase-modus (in AR ligt de echte poster er al)
+/// Bouwt bij het starten ook het mini-circuit als hologram op de poster:
+/// - vangrails (rood/wit) langs beide kanten van de weg
 /// - een start/finish-portaal
+/// De race zelf rijdt op het live-circuit op ware grootte (RaceWorld / LiveTrack),
+/// dat uit dezelfde punten (PosterUV) wordt opgebouwd.
 /// </summary>
 public class RaceTrack : MonoBehaviour
 {
     [Tooltip("bv. spa.track.json")]
     public TextAsset trackJson;
 
-    [Tooltip("De poster als textuur (Assets/Race/Posters/spa.png) — ondergrond in chase-modus")]
+    [Tooltip("De poster als textuur (Assets/Race/Posters/spa.png) — niet meer gebruikt, mag leeg")]
     public Texture2D posterTexture;
 
     [Tooltip("Breedte van de poster in meter. 0 = waarde uit de JSON. Moet gelijk zijn aan de breedte in de Vuforia Target Manager.")]
@@ -41,16 +42,16 @@ public class RaceTrack : MonoBehaviour
     public float HalfWidth { get; private set; }          // halve wegbreedte in meter
     public float BarrierDistance => HalfWidth + runoff;   // afstand middenlijn → vangrail
     public IReadOnlyList<Vector3> Points => points;       // lokaal t.o.v. dit GameObject
+    public IReadOnlyList<Vector2> PosterUV => uv;         // genormaliseerd op de posterbreedte (u rechts, v boven)
     public int Count => points.Count;
 
     readonly List<Vector3> points = new();
-    GameObject ground;
+    readonly List<Vector2> uv = new();
 
     void Awake()
     {
         Load();
         BuildVisuals();
-        SetGroundVisible(false);
     }
 
     // Inspector gewijzigd (bv. andere Track Json) → gele lijn opnieuw inladen
@@ -59,6 +60,7 @@ public class RaceTrack : MonoBehaviour
     public void Load()
     {
         points.Clear();
+        uv.Clear();
         if (trackJson == null)
         {
             Debug.LogError("[RaceTrack] geen trackJson ingesteld");
@@ -71,7 +73,10 @@ public class RaceTrack : MonoBehaviour
         PosterHeight = hMeters * (PosterWidth / (float)j["posterWidthMeters"]);
         HalfWidth = (float)j["halfWidth"] * PosterWidth;
         foreach (var p in (JArray)j["points"])
+        {
+            uv.Add(new Vector2((float)p[0], (float)p[1]));
             points.Add(new Vector3((float)p[0] * PosterWidth, 0f, (float)p[1] * PosterWidth));
+        }
     }
 
     // ------------------------------------------------------------------ geometrie
@@ -123,43 +128,14 @@ public class RaceTrack : MonoBehaviour
 
     // ------------------------------------------------------------------ 3D-wereld
 
-    public void SetGroundVisible(bool visible)
-    {
-        if (ground != null) ground.SetActive(visible);
-    }
-
     void BuildVisuals()
     {
         if (Count < 3) return;
-        var baseMat = DefaultMaterial();
-
-        // ondergrond: de poster zelf (enkel zichtbaar in chase-modus)
-        ground = new GameObject("Ground");
-        ground.transform.SetParent(transform, false);
-        ground.transform.localPosition = new Vector3(0, -0.0002f, 0);
-        var gmesh = new Mesh { name = "PosterGround" };
-        float hw = PosterWidth / 2, hh = PosterHeight / 2;
-        gmesh.vertices = new[] { new Vector3(-hw, 0, -hh), new Vector3(-hw, 0, hh), new Vector3(hw, 0, hh), new Vector3(hw, 0, -hh) };
-        gmesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
-        gmesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-        gmesh.RecalculateNormals();
-        ground.AddComponent<MeshFilter>().sharedMesh = gmesh;
-        var gmat = new Material(baseMat) { name = "PosterGround" };
-        if (posterTexture != null)
-        {
-            gmat.mainTexture = posterTexture;
-            if (gmat.HasProperty("_BaseMap")) gmat.SetTexture("_BaseMap", posterTexture);
-        }
-        SetColor(gmat, Color.white);
-        ground.AddComponent<MeshRenderer>().sharedMaterial = gmat;
-
         // vangrails: afwisselend rood en wit, aan beide kanten van de weg
         if (buildBarriers)
         {
-            var red = new Material(baseMat) { name = "BarrierRed" };
-            SetColor(red, new Color(0.85f, 0.1f, 0.12f));
-            var white = new Material(baseMat) { name = "BarrierWhite" };
-            SetColor(white, new Color(0.95f, 0.95f, 0.95f));
+            var red = RaceWorld.SolidLit(new Color(0.85f, 0.1f, 0.12f));
+            var white = RaceWorld.SolidLit(new Color(0.95f, 0.95f, 0.95f));
             foreach (int side in new[] { -1, 1 })
             {
                 BuildBarrierSide(side, true, red);
@@ -174,8 +150,7 @@ public class RaceTrack : MonoBehaviour
         gantry.SetParent(transform, false);
         float span = BarrierDistance;
         float h = barrierHeight * 4f;
-        var dark = new Material(baseMat);
-        SetColor(dark, new Color(0.08f, 0.08f, 0.08f));
+        var dark = RaceWorld.SolidLit(new Color(0.08f, 0.08f, 0.08f));
         Box(gantry, Point(0) + right * span + Vector3.up * h / 2, new Vector3(0.002f, h, 0.002f), dir, dark);
         Box(gantry, Point(0) - right * span + Vector3.up * h / 2, new Vector3(0.002f, h, 0.002f), dir, dark);
         Box(gantry, Point(0) + Vector3.up * h, new Vector3(span * 2 + 0.002f, 0.003f, 0.002f), dir, dark);
@@ -227,21 +202,6 @@ public class RaceTrack : MonoBehaviour
         go.transform.localRotation = Quaternion.LookRotation(forward, Vector3.up);
         go.transform.localScale = size;
         go.GetComponent<Renderer>().sharedMaterial = mat;
-    }
-
-    /// <summary>Het standaardmateriaal van de render pipeline (zit altijd in de build).</summary>
-    static Material DefaultMaterial()
-    {
-        var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        var mat = tmp.GetComponent<Renderer>().sharedMaterial;
-        Destroy(tmp);
-        return mat;
-    }
-
-    static void SetColor(Material m, Color c)
-    {
-        m.color = c;
-        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
     }
 
     void OnDrawGizmos()

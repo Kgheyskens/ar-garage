@@ -20,4 +20,7 @@ public static class Msg
     public const string ConfigurationState = "configurationState";
     public const string LapCompleted = "lapCompleted";
     public const string RaceFinished = "raceFinished";
+    public const string LiveReady = "liveReady";
+    public const string RaceCountdown = "raceCountdown";
+    public const string RaceTelemetry = "raceTelemetry";
 }

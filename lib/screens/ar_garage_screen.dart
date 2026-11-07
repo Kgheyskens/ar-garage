@@ -7,6 +7,7 @@ import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
 import '../unity/ar_view.dart';
+import '../unity/scene_loader.dart';
 import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 
@@ -24,6 +25,7 @@ class ArGarageScreen extends StatefulWidget {
 
 class _ArGarageScreenState extends State<ArGarageScreen> {
   late final UnityBridge _bridge = Services.createUnityBridge();
+  late final SceneLoader _scene = SceneLoader(_bridge, 'Garage', onReady: _sceneReady);
   StreamSubscription<UnityMessage>? _sub;
 
   CarModel? _car;
@@ -65,8 +67,14 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       }
     });
 
-    // De build pas sturen als Unity de Garage-scène geladen heeft (zie _onUnity: sceneReady).
-    _bridge.send(const UnityMessage(MsgType.loadScene, {'scene': 'Garage'}));
+    // De build pas sturen als Unity de Garage-scène geladen heeft (zie _sceneReady).
+    _scene.start();
+  }
+
+  void _sceneReady() {
+    if (!mounted) return;
+    setState(() {});
+    if (_car != null) _bridge.send(UnityMessage(MsgType.loadConfiguration, _configPayload()));
   }
 
   Map<String, dynamic> _configPayload() => {
@@ -78,9 +86,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   void _onUnity(UnityMessage m) {
     switch (m.type) {
       case MsgType.sceneReady:
-        if (m.payload['scene'] == 'Garage' && _car != null) {
-          _bridge.send(UnityMessage(MsgType.loadConfiguration, _configPayload()));
-        }
+        _scene.handle(m);
       case MsgType.targetFound:
         if (m.payload['kind'] == 'car') setState(() => _tracked = true);
       case MsgType.targetLost:
@@ -150,6 +156,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
 
   @override
   void dispose() {
+    _scene.dispose();
     _sub?.cancel();
     _bridge.dispose();
     super.dispose();
@@ -167,7 +174,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: ArView(bridge: _bridge, mockTargetName: car?.modelTargetName ?? 'MT_car_porsche'),
+            child: ArView(bridge: _bridge, mockTargetName: car?.modelTargetName ?? 'MT_car_porsche', loading: !_scene.ready),
           ),
           if (car != null && !_tracked)
             Align(

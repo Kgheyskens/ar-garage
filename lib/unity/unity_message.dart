@@ -21,6 +21,9 @@ class MsgType {
   static const configurationState = 'configurationState';
   static const lapCompleted = 'lapCompleted';
   static const raceFinished = 'raceFinished';
+  static const liveReady = 'liveReady';
+  static const raceCountdown = 'raceCountdown';
+  static const raceTelemetry = 'raceTelemetry';
 }
 
 class UnityMessage {
