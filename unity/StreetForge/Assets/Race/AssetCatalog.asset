@@ -12,5 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 187bbac9376eec04a93ad7dc6caa83b6, type: 3}
   m_Name: AssetCatalog
   m_EditorClassIdentifier: Assembly-CSharp::AssetCatalog
-  cars: []
+  cars:
+  - assetKey: car_porsche
+    prefab: {fileID: 1585140462444796863, guid: 8deabba35431e7a4081f0883def1c073, type: 3}
   parts: []

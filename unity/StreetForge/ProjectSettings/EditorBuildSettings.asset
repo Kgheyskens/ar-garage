@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Race.unity
     guid: e8e7f8a209f702a408228db4b2048169
+  - enabled: 1
+    path: Assets/Scenes/Garage.unity
+    guid: 382bb0df04ff48046afd894a25391f19
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

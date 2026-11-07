@@ -150,8 +150,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlutterMockPanel
   carKeys:
-  - car_a
-  - car_b
+  - car_porsche
   partKeys:
   - wheels_sport_01
   - wheels_offroad_01

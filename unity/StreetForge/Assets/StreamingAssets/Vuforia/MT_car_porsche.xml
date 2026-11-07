@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QCARConfig>
+<Tracking>
+<ModelTarget name="MT_car_porsche" motionHint="adaptive" trackingMode="car" optimizeTrackingFor="default"/>
+
+</Tracking>
+
+<Assembly name="MT_car_porsches_assembly" assemblyId="4021852722c346c5b8c036a0404fe438">
+<Part name="MT_car_porsche" translation="0 0 0" rotation="AD: 0 0 1 0"/>
+<EntryPoint name="GuideView_0000" translation="0.017141 0.03135 0.345688" rotation="AD: 0.999674 0.0865111 -0.321145 208.677" trained="no">
+
+</EntryPoint>
+
+</Assembly>
+
+</QCARConfig>

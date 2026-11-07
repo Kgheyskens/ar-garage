@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QCARInfo>
+<TargetSet version="27.0" toolVersion="11.4.4">
+<ModelTarget name="MT_car_porsche" targetId="7f07e1b574124f0597cd6c706a6c69b4" version="14.0" toolVersion="11.4.4" bbox="-0.044682 0 -0.10709 0.044682 0.062219 0.10709" upVector="0 1 0" previewImage="7f07e1b574124f0597cd6c706a6c69b4_preview.jpg"/>
+
+</TargetSet>
+
+<Assembly name="MT_car_porsches_assembly" assemblyId="4021852722c346c5b8c036a0404fe438">
+<Part name="MT_car_porsche" translation="0 0 0" rotation="AD: 0 0 1 0"/>
+<EntryPoint name="GuideView_0000" translation="0.017141 0.03135 0.345688" rotation="AD: 0.999674 0.0865111 -0.321145 208.677" image="MT_car_porsche_GuideView_0000.png" trained="no">
+
+</EntryPoint>
+
+</Assembly>
+
+</QCARInfo>

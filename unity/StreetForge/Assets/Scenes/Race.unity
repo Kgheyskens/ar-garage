@@ -433,11 +433,13 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
   trackReporter: {fileID: 1857441502}
   carLength: 0.028
-  maxSpeed: {x: 0.08, y: 0.18}
+  topSpeed: {x: 0.1, y: 0.22}
   acceleration: {x: 0.08, y: 0.24}
-  turnRate: {x: 150, y: 280}
-  offTrackFactor: {x: 0.35, y: 0.6}
-  drag: 0.6
+  steerRate: {x: 110, y: 190}
+  grassFactor: {x: 0.4, y: 0.65}
+  brakeDecel: 0.45
+  rollingDrag: 0.35
+  steerSmoothing: 10
 --- !u!114 &506208213
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -451,7 +453,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaceTrack
   trackJson: {fileID: 4900000, guid: 352d457765de9144d933b16162f54e81, type: 3}
+  posterTexture: {fileID: 2800000, guid: f4dac822a2f190749b08b5ee4f25656e, type: 3}
   posterWidthOverride: 0
+  runoff: 0.006
+  barrierHeight: 0.006
+  buildBarriers: 1
   drawGizmos: 1
 --- !u!1 &1043399885
 GameObject:
@@ -640,11 +646,13 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
   trackReporter: {fileID: 478226473}
   carLength: 0.028
-  maxSpeed: {x: 0.08, y: 0.18}
+  topSpeed: {x: 0.1, y: 0.22}
   acceleration: {x: 0.08, y: 0.24}
-  turnRate: {x: 150, y: 280}
-  offTrackFactor: {x: 0.35, y: 0.6}
-  drag: 0.6
+  steerRate: {x: 110, y: 190}
+  grassFactor: {x: 0.4, y: 0.65}
+  brakeDecel: 0.45
+  rollingDrag: 0.35
+  steerSmoothing: 10
 --- !u!114 &1075666521
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -658,7 +666,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaceTrack
   trackJson: {fileID: 4900000, guid: 77f8e2318c402814ba0109ac741b92c8, type: 3}
+  posterTexture: {fileID: 2800000, guid: 4a2e221e6d6367b4e8f0339971bdf935, type: 3}
   posterWidthOverride: 0
+  runoff: 0.006
+  barrierHeight: 0.006
+  buildBarriers: 1
   drawGizmos: 1
 --- !u!1 &1773647767
 GameObject:
@@ -876,11 +888,13 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 11908adb2cc0f524f9afb508d9e39a2c, type: 2}
   trackReporter: {fileID: 1043399887}
   carLength: 0.028
-  maxSpeed: {x: 0.08, y: 0.18}
+  topSpeed: {x: 0.1, y: 0.22}
   acceleration: {x: 0.08, y: 0.24}
-  turnRate: {x: 150, y: 280}
-  offTrackFactor: {x: 0.35, y: 0.6}
-  drag: 0.6
+  steerRate: {x: 110, y: 190}
+  grassFactor: {x: 0.4, y: 0.65}
+  brakeDecel: 0.45
+  rollingDrag: 0.35
+  steerSmoothing: 10
 --- !u!114 &1793989899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -894,7 +908,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaceTrack
   trackJson: {fileID: 4900000, guid: 6a5f4810265531f43924575dd4dc6442, type: 3}
+  posterTexture: {fileID: 2800000, guid: 87105ddf5760f444f9ad46682fc5d506, type: 3}
   posterWidthOverride: 0
+  runoff: 0.006
+  barrierHeight: 0.006
+  buildBarriers: 1
   drawGizmos: 1
 --- !u!1 &1857441500
 GameObject:
