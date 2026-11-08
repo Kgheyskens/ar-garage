@@ -23,11 +23,21 @@ public class GarageController : MonoBehaviour
 
     CarRig current;
     Camera cam;
+    TargetReporter currentReporter;
+    GarageDiorama currentDiorama;
+    bool introPending;
+    readonly System.Collections.Generic.List<GarageDiorama> dioramas = new();
 
     void OnEnable() => FlutterBridge.MessageReceived += Handle;
     void OnDisable() => FlutterBridge.MessageReceived -= Handle;
 
-    void Start() => cam = Camera.main;
+    void Start()
+    {
+        cam = Camera.main;
+        // mini-garage + schaduw op elk Model Target
+        foreach (var ct in carTargets)
+            if (ct.target != null) dioramas.Add(GarageDiorama.Build(ct.target));
+    }
 
     void Handle(string type, JObject p)
     {
@@ -39,7 +49,7 @@ public class GarageController : MonoBehaviour
                 break;
 
             case Msg.ApplyColor:
-                current?.ApplyColor((string)p["hex"]);
+                current?.ApplyColor((string)p["hex"], (string)p["finish"]);
                 SendState();
                 break;
 
@@ -48,10 +58,15 @@ public class GarageController : MonoBehaviour
                 SendState();
                 break;
 
+            case Msg.SetDiorama:
+                bool on = p["on"]?.Value<bool>() ?? true;
+                foreach (var d in dioramas) if (d) d.DecorVisible = on;
+                break;
+
             case Msg.LoadConfiguration:
                 SpawnCar((string)p["carAssetKey"]);
                 var hex = (string)p["colorHex"];
-                if (!string.IsNullOrEmpty(hex)) current?.ApplyColor(hex);
+                if (!string.IsNullOrEmpty(hex)) current?.ApplyColor(hex, (string)p["colorFinish"]);
                 if (p["parts"] is JObject parts)
                     foreach (var kv in parts) ApplyPart(kv.Key, (string)kv.Value);
                 SendState();
@@ -80,6 +95,11 @@ public class GarageController : MonoBehaviour
         go.transform.localScale = Vector3.one;
         current = go.GetComponent<CarRig>();
         if (current == null) Debug.LogError($"[Garage] prefab '{carKey}' mist een CarRig");
+        // de auto rijdt pas binnen zodra je print gescand is (zie Update)
+        currentReporter = ct.target.GetComponent<TargetReporter>();
+        currentDiorama = ct.target.GetComponentInChildren<GarageDiorama>(true);
+        go.SetActive(false);
+        introPending = true;
     }
 
     void ApplyPart(string slotName, string partKey)
@@ -98,8 +118,43 @@ public class GarageController : MonoBehaviour
         if (current != null) FlutterBridge.Send(Msg.ConfigurationState, current.State());
     }
 
+    System.Collections.IEnumerator DriveIn(CarRig car)
+    {
+        introPending = false;
+        var d = currentDiorama;
+        bool firstTime = d != null && !d.IntroPlayed;
+        if (firstTime) StartCoroutine(d.PlayIntro());
+        if (firstTime) yield return new WaitForSeconds(1.0f);
+
+        // achteruit de garage in rijden, tot precies op je print
+        var t = car.transform;
+        var start = new Vector3(0, 0, 0.36f);
+        t.localPosition = start;
+        car.gameObject.SetActive(true);
+        var wheels = car.GetComponent<WheelSpinner>();
+        if (wheels == null) wheels = WheelSpinner.Attach(car.gameObject);
+        float dur = 1.6f, prev = 0;
+        for (float k = 0; k < dur; k += Time.deltaTime)
+        {
+            if (car == null) yield break;
+            float x = k / dur, e = 1 - (1 - x) * (1 - x) * (1 - x);
+            t.localPosition = Vector3.Lerp(start, Vector3.zero, e);
+            float speed = (e - prev) * start.z / Mathf.Max(Time.deltaTime, 1e-4f);
+            wheels.Spin(-speed, Time.deltaTime);
+            d?.SetShadowAlpha(e);
+            prev = e;
+            yield return null;
+        }
+        t.localPosition = Vector3.zero;
+        d?.SetShadowAlpha(1);
+        FlutterBridge.Send(Msg.CarLoaded, new { carAssetKey = car.assetKey });
+    }
+
     void Update()
     {
+        if (introPending && current != null && (currentReporter == null || currentReporter.IsTracked))
+            StartCoroutine(DriveIn(current));
+
         // Werkt met de oude Input Manager (ook voor touch). Gebruik je enkel het
         // nieuwe Input System, zet Project Settings ▸ Player ▸ Active Input Handling op "Both".
         if (!Input.GetMouseButtonDown(0) || cam == null) return;

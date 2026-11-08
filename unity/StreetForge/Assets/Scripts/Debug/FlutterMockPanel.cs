@@ -9,7 +9,8 @@ public class FlutterMockPanel : MonoBehaviour
 {
 #if UNITY_EDITOR
     public string[] carKeys = { "car_porsche" };
-    public string[] partKeys = { "wheels_sport_01", "wheels_offroad_01", "spoiler_gt_01", "roof_rack_01" };
+    public string[] partKeys = { "wheels_mesh_gold", "wheels_offroad", "spoiler_gtwing", "spoiler_timeattack", "front_splitter_race",
+        "skirts_race", "diffuser_race", "exhaust_quad", "roof_box", "mirrors_carbon", "decal_stripes_white", "stance_track", "tint_dark" };
     public string[] colors = { "#C0392B", "#1F3A93", "#F1C40F", "#111111" };
 
     bool open = true;
@@ -39,11 +40,19 @@ public class FlutterMockPanel : MonoBehaviour
             GUILayout.Label("Onderdelen");
             foreach (var p in partKeys)
             {
-                var slot = p.Split('_')[0];
+                var slot = p.Split('_')[0] == "diffuser" ? "rear" : p.Split('_')[0];
                 if (GUILayout.Button($"applyPart {p}")) Send("applyPart", $"{{\"slot\":\"{slot}\",\"assetKey\":\"{p}\"}}");
             }
             if (GUILayout.Button("spoiler verwijderen")) Send("applyPart", "{\"slot\":\"spoiler\",\"assetKey\":null}");
+            GUILayout.BeginHorizontal();
+            foreach (var f in new[] { "gloss", "metallic", "matte", "chrome" })
+                if (GUILayout.Button(f)) Send("applyColor", $"{{\"hex\":\"#1F3A93\",\"finish\":\"{f}\"}}");
+            GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Garage-decor aan")) Send("setDiorama", "{\"on\":true}");
+            if (GUILayout.Button("uit")) Send("setDiorama", "{\"on\":false}");
+            GUILayout.EndHorizontal();
             GUILayout.Label("Race (eerst een poster scannen)");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Live")) Send("setCameraMode", "{\"mode\":\"live\"}");

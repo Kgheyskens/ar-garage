@@ -1,179 +1,919 @@
 {
-  "carModels": {
-    "car_porsche": {
-      "brand": "Porsche",
-      "model": "911 Carrera 4S",
-      "variant": "",
-      "basePrice": 154900,
-      "baseStats": {
-        "grip": 70,
-        "topSpeed": 68,
-        "acceleration": 72
-      },
-      "modelTargetName": "MT_car_porsche",
-      "assetKey": "car_porsche",
-      "thumbnailUrl": ""
-    }
-  },
-  "parts": {
-    "wheels_sport_01": {
-      "slot": "wheels",
-      "name": "Sportvelgen 18\"",
-      "price": 1450,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 8,
-        "topSpeed": 2,
-        "acceleration": 4
-      },
-      "assetKey": "wheels_sport_01"
-    },
-    "wheels_offroad_01": {
-      "slot": "wheels",
-      "name": "Offroadbanden",
-      "price": 1100,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 12,
-        "topSpeed": -6,
-        "acceleration": -2
-      },
-      "assetKey": "wheels_offroad_01"
-    },
-    "spoiler_gt_01": {
-      "slot": "spoiler",
-      "name": "GT-spoiler",
-      "price": 900,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 10,
-        "topSpeed": -3,
-        "acceleration": 0
-      },
-      "assetKey": "spoiler_gt_01"
-    },
-    "spoiler_ducktail_01": {
-      "slot": "spoiler",
-      "name": "Ducktail",
-      "price": 600,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 5,
-        "topSpeed": 0,
-        "acceleration": 0
-      },
-      "assetKey": "spoiler_ducktail_01"
-    },
-    "roof_rack_01": {
-      "slot": "roof",
-      "name": "Dakdrager",
-      "price": 350,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 0,
-        "topSpeed": -4,
-        "acceleration": -2
-      },
-      "assetKey": "roof_rack_01"
-    },
-    "mirrors_carbon_01": {
-      "slot": "mirrors",
-      "name": "Carbon spiegels",
-      "price": 480,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 0,
-        "topSpeed": 1,
-        "acceleration": 1
-      },
-      "assetKey": "mirrors_carbon_01"
-    },
-    "decal_stripes_01": {
-      "slot": "decal",
-      "name": "Racestrepen",
-      "price": 250,
-      "compatibleModelIds": [
-        "car_porsche"
-      ],
-      "statModifiers": {
-        "grip": 0,
-        "topSpeed": 0,
-        "acceleration": 0
-      },
-      "assetKey": "decal_stripes_01"
-    }
-  },
-  "colors": {
-    "red": {
-      "name": "Racing rood",
-      "hex": "#C0392B",
-      "finish": "gloss",
-      "extraPrice": 0
-    },
-    "blue": {
-      "name": "Diepblauw",
-      "hex": "#1F3A93",
-      "finish": "metallic",
-      "extraPrice": 650
-    },
-    "yellow": {
-      "name": "Taxi geel",
-      "hex": "#F1C40F",
-      "finish": "gloss",
-      "extraPrice": 0
-    },
-    "black": {
-      "name": "Mat zwart",
-      "hex": "#111111",
-      "finish": "matte",
-      "extraPrice": 1200
-    },
-    "white": {
-      "name": "Parelwit",
-      "hex": "#F5F5F0",
-      "finish": "metallic",
-      "extraPrice": 650
-    }
-  },
-  "tracks": {
-    "spa": {
-      "name": "Spa-Francorchamps",
-      "country": "België",
-      "imageTargetName": "spa",
-      "laps": 2,
-      "difficulty": "gemiddeld",
-      "realLengthKm": 7.004,
-      "thumbnailUrl": ""
-    },
-    "zandvoort": {
-      "name": "Zandvoort",
-      "country": "Nederland",
-      "imageTargetName": "zandvoort",
-      "laps": 2,
-      "difficulty": "moeilijk",
-      "realLengthKm": 4.259,
-      "thumbnailUrl": ""
-    },
-    "monza": {
-      "name": "Monza",
-      "country": "Italië",
-      "imageTargetName": "monza",
-      "laps": 3,
-      "difficulty": "makkelijk",
-      "realLengthKm": 5.793,
-      "thumbnailUrl": ""
-    }
+ "carModels": {
+  "car_porsche": {
+   "brand": "Porsche",
+   "model": "911 Carrera 4S",
+   "variant": "",
+   "basePrice": 154900,
+   "baseStats": {
+    "grip": 70,
+    "topSpeed": 68,
+    "acceleration": 72
+   },
+   "modelTargetName": "MT_car_porsche",
+   "assetKey": "car_porsche",
+   "thumbnailUrl": ""
   }
+ },
+ "parts": {
+  "wheels_sport5_silver": {
+   "slot": "wheels",
+   "name": "Sport 5-spaaks · zilver",
+   "price": 900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 3,
+    "topSpeed": 0,
+    "acceleration": 2
+   },
+   "assetKey": "wheels_sport5_silver"
+  },
+  "wheels_sport5_black": {
+   "slot": "wheels",
+   "name": "Sport 5-spaaks · zwart",
+   "price": 950,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 3,
+    "topSpeed": 0,
+    "acceleration": 2
+   },
+   "assetKey": "wheels_sport5_black"
+  },
+  "wheels_split5_gunmetal": {
+   "slot": "wheels",
+   "name": "Split 5-spaaks · gunmetal",
+   "price": 1300,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 1,
+    "acceleration": 2
+   },
+   "assetKey": "wheels_split5_gunmetal"
+  },
+  "wheels_y6_silver": {
+   "slot": "wheels",
+   "name": "Y-spaak · zilver",
+   "price": 1150,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 0,
+    "acceleration": 3
+   },
+   "assetKey": "wheels_y6_silver"
+  },
+  "wheels_mesh_gold": {
+   "slot": "wheels",
+   "name": "Kruisspaak · goud",
+   "price": 2400,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": 0,
+    "acceleration": 3
+   },
+   "assetKey": "wheels_mesh_gold"
+  },
+  "wheels_mesh_silver": {
+   "slot": "wheels",
+   "name": "Kruisspaak · zilver",
+   "price": 2100,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": 0,
+    "acceleration": 3
+   },
+   "assetKey": "wheels_mesh_silver"
+  },
+  "wheels_multi10_silver": {
+   "slot": "wheels",
+   "name": "Multispaak 10 · zilver",
+   "price": 1400,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 1,
+    "acceleration": 3
+   },
+   "assetKey": "wheels_multi10_silver"
+  },
+  "wheels_mono7_bronze": {
+   "slot": "wheels",
+   "name": "Monoblock · brons",
+   "price": 2800,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 7,
+    "topSpeed": 1,
+    "acceleration": 5
+   },
+   "assetKey": "wheels_mono7_bronze"
+  },
+  "wheels_fan_white": {
+   "slot": "wheels",
+   "name": "Turbo Fan · wit",
+   "price": 1900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 3,
+    "topSpeed": 4,
+    "acceleration": 2
+   },
+   "assetKey": "wheels_fan_white"
+  },
+  "wheels_dish_chrome": {
+   "slot": "wheels",
+   "name": "Deep Dish · chroom",
+   "price": 2600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 5,
+    "topSpeed": -1,
+    "acceleration": 2
+   },
+   "assetKey": "wheels_dish_chrome"
+  },
+  "wheels_aero_carbon": {
+   "slot": "wheels",
+   "name": "Aero disc · carbon",
+   "price": 3400,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 7,
+    "acceleration": 4
+   },
+   "assetKey": "wheels_aero_carbon"
+  },
+  "wheels_offroad": {
+   "slot": "wheels",
+   "name": "Offroad + noppenbanden",
+   "price": 1500,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 10,
+    "topSpeed": -8,
+    "acceleration": -2
+   },
+   "assetKey": "wheels_offroad"
+  },
+  "spoiler_lip": {
+   "slot": "spoiler",
+   "name": "Lip spoiler · carbon",
+   "price": 450,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_lip"
+  },
+  "spoiler_ducktail": {
+   "slot": "spoiler",
+   "name": "Ducktail",
+   "price": 700,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_ducktail"
+  },
+  "spoiler_whaletail": {
+   "slot": "spoiler",
+   "name": "Whale tail",
+   "price": 1200,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": -1,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_whaletail"
+  },
+  "spoiler_gtwing": {
+   "slot": "spoiler",
+   "name": "GT-vleugel · carbon",
+   "price": 2200,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 10,
+    "topSpeed": -3,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_gtwing"
+  },
+  "spoiler_swanneck": {
+   "slot": "spoiler",
+   "name": "Swan neck-vleugel",
+   "price": 2900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 12,
+    "topSpeed": -3,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_swanneck"
+  },
+  "spoiler_timeattack": {
+   "slot": "spoiler",
+   "name": "Time Attack-vleugel",
+   "price": 4200,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 16,
+    "topSpeed": -6,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_timeattack"
+  },
+  "front_lip_carbon": {
+   "slot": "front",
+   "name": "Frontlip · carbon",
+   "price": 600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "front_lip_carbon"
+  },
+  "front_lip_paint": {
+   "slot": "front",
+   "name": "Frontlip · in lakkleur",
+   "price": 500,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "front_lip_paint"
+  },
+  "front_splitter_race": {
+   "slot": "front",
+   "name": "Race-splitter",
+   "price": 1500,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": -1,
+    "acceleration": 0
+   },
+   "assetKey": "front_splitter_race"
+  },
+  "front_canards": {
+   "slot": "front",
+   "name": "Canards",
+   "price": 800,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": -1,
+    "acceleration": 0
+   },
+   "assetKey": "front_canards"
+  },
+  "skirts_paint": {
+   "slot": "skirts",
+   "name": "Sideskirts · in lakkleur",
+   "price": 650,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 1,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "skirts_paint"
+  },
+  "skirts_carbon": {
+   "slot": "skirts",
+   "name": "Sideskirts · carbon",
+   "price": 1100,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "skirts_carbon"
+  },
+  "skirts_race": {
+   "slot": "skirts",
+   "name": "Race-skirts met winglets",
+   "price": 1500,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "skirts_race"
+  },
+  "diffuser_street": {
+   "slot": "rear",
+   "name": "Diffuser · street",
+   "price": 700,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "diffuser_street"
+  },
+  "diffuser_race": {
+   "slot": "rear",
+   "name": "Diffuser · race",
+   "price": 1600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "diffuser_race"
+  },
+  "diffuser_gloss": {
+   "slot": "rear",
+   "name": "Diffuser · hoogglans zwart",
+   "price": 900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 3,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "diffuser_gloss"
+  },
+  "exhaust_dual_chrome": {
+   "slot": "exhaust",
+   "name": "Dubbele uitlaat · chroom",
+   "price": 600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 2,
+    "acceleration": 3
+   },
+   "assetKey": "exhaust_dual_chrome"
+  },
+  "exhaust_quad": {
+   "slot": "exhaust",
+   "name": "Vierdubbele uitlaat",
+   "price": 1100,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 3,
+    "acceleration": 5
+   },
+   "assetKey": "exhaust_quad"
+  },
+  "exhaust_center": {
+   "slot": "exhaust",
+   "name": "Center-exit",
+   "price": 1300,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 3,
+    "acceleration": 6
+   },
+   "assetKey": "exhaust_center"
+  },
+  "exhaust_titanium": {
+   "slot": "exhaust",
+   "name": "Titanium race-uitlaat",
+   "price": 1900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 4,
+    "acceleration": 7
+   },
+   "assetKey": "exhaust_titanium"
+  },
+  "roof_scoop": {
+   "slot": "roof",
+   "name": "Luchthapper",
+   "price": 900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 2,
+    "acceleration": 3
+   },
+   "assetKey": "roof_scoop"
+  },
+  "roof_rack": {
+   "slot": "roof",
+   "name": "Dakdragers",
+   "price": 350,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": -3,
+    "acceleration": -1
+   },
+   "assetKey": "roof_rack"
+  },
+  "roof_box": {
+   "slot": "roof",
+   "name": "Dakkoffer",
+   "price": 650,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": -7,
+    "acceleration": -3
+   },
+   "assetKey": "roof_box"
+  },
+  "roof_lightbar": {
+   "slot": "roof",
+   "name": "Lightbar",
+   "price": 750,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": -2,
+    "acceleration": 0
+   },
+   "assetKey": "roof_lightbar"
+  },
+  "roof_sharkfin": {
+   "slot": "roof",
+   "name": "Shark fin-antenne",
+   "price": 200,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "roof_sharkfin"
+  },
+  "mirrors_carbon": {
+   "slot": "mirrors",
+   "name": "Spiegelkappen · carbon",
+   "price": 480,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 1,
+    "acceleration": 1
+   },
+   "assetKey": "mirrors_carbon"
+  },
+  "mirrors_chrome": {
+   "slot": "mirrors",
+   "name": "Spiegelkappen · chroom",
+   "price": 420,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "mirrors_chrome"
+  },
+  "mirrors_black": {
+   "slot": "mirrors",
+   "name": "Spiegelkappen · hoogglans zwart",
+   "price": 300,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "mirrors_black"
+  },
+  "decal_stripes_white": {
+   "slot": "decal",
+   "name": "Racestrepen · wit",
+   "price": 350,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_stripes_white"
+  },
+  "decal_stripes_black": {
+   "slot": "decal",
+   "name": "Racestrepen · zwart",
+   "price": 350,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_stripes_black"
+  },
+  "decal_center_red": {
+   "slot": "decal",
+   "name": "Middenstreep · rood",
+   "price": 300,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_center_red"
+  },
+  "decal_side_white": {
+   "slot": "decal",
+   "name": "Zijbelijning · wit",
+   "price": 280,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_side_white"
+  },
+  "decal_side_gold": {
+   "slot": "decal",
+   "name": "Zijbelijning · goud",
+   "price": 380,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_side_gold"
+  },
+  "decal_checker_hood": {
+   "slot": "decal",
+   "name": "Dambord-motorkap",
+   "price": 450,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_checker_hood"
+  },
+  "decal_roundel": {
+   "slot": "decal",
+   "name": "Startnummer-rondjes",
+   "price": 250,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_roundel"
+  },
+  "stance_lowered": {
+   "slot": "stance",
+   "name": "Verlaagd (-30 mm)",
+   "price": 800,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "stance_lowered"
+  },
+  "stance_track": {
+   "slot": "stance",
+   "name": "Trackverlaging (-50 mm)",
+   "price": 1600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 7,
+    "topSpeed": 2,
+    "acceleration": 0
+   },
+   "assetKey": "stance_track"
+  },
+  "stance_lifted": {
+   "slot": "stance",
+   "name": "Verhoogd (+40 mm)",
+   "price": 600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": -3,
+    "topSpeed": -2,
+    "acceleration": 0
+   },
+   "assetKey": "stance_lifted"
+  },
+  "tint_light": {
+   "slot": "tint",
+   "name": "Ruittint · licht",
+   "price": 200,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "tint_light"
+  },
+  "tint_dark": {
+   "slot": "tint",
+   "name": "Ruittint · donker",
+   "price": 300,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "tint_dark"
+  },
+  "tint_blue": {
+   "slot": "tint",
+   "name": "Ruittint · blauw",
+   "price": 350,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "tint_blue"
+  }
+ },
+ "colors": {
+  "red": {
+   "name": "Racing rood",
+   "hex": "#C0392B",
+   "finish": "gloss",
+   "extraPrice": 0,
+   "order": 0
+  },
+  "white": {
+   "name": "Krijtwit",
+   "hex": "#F2F2EE",
+   "finish": "gloss",
+   "extraPrice": 0,
+   "order": 1
+  },
+  "black": {
+   "name": "Diepzwart",
+   "hex": "#0D0D0F",
+   "finish": "gloss",
+   "extraPrice": 0,
+   "order": 2
+  },
+  "yellow": {
+   "name": "Racing geel",
+   "hex": "#F1C40F",
+   "finish": "gloss",
+   "extraPrice": 600,
+   "order": 3
+  },
+  "orange": {
+   "name": "Lava oranje",
+   "hex": "#E8590C",
+   "finish": "gloss",
+   "extraPrice": 1000,
+   "order": 4
+  },
+  "mint": {
+   "name": "Mint",
+   "hex": "#7FD1B9",
+   "finish": "gloss",
+   "extraPrice": 800,
+   "order": 5
+  },
+  "pink": {
+   "name": "Flamingo roze",
+   "hex": "#F28AB2",
+   "finish": "gloss",
+   "extraPrice": 800,
+   "order": 6
+  },
+  "blue": {
+   "name": "Diepblauw",
+   "hex": "#1F3A93",
+   "finish": "metallic",
+   "extraPrice": 900,
+   "order": 7
+  },
+  "silver": {
+   "name": "GT-zilver",
+   "hex": "#B8BCC2",
+   "finish": "metallic",
+   "extraPrice": 900,
+   "order": 8
+  },
+  "gunmetal": {
+   "name": "Gunmetal",
+   "hex": "#4A4F57",
+   "finish": "metallic",
+   "extraPrice": 1100,
+   "order": 9
+  },
+  "green": {
+   "name": "British racing green",
+   "hex": "#1E5631",
+   "finish": "metallic",
+   "extraPrice": 1200,
+   "order": 10
+  },
+  "purple": {
+   "name": "Ultraviolet",
+   "hex": "#5B2A86",
+   "finish": "metallic",
+   "extraPrice": 1400,
+   "order": 11
+  },
+  "matte_black": {
+   "name": "Mat zwart",
+   "hex": "#151515",
+   "finish": "matte",
+   "extraPrice": 1800,
+   "order": 12
+  },
+  "matte_grey": {
+   "name": "Mat grijs",
+   "hex": "#6B6E73",
+   "finish": "matte",
+   "extraPrice": 1800,
+   "order": 13
+  },
+  "matte_army": {
+   "name": "Mat legergroen",
+   "hex": "#4B5320",
+   "finish": "matte",
+   "extraPrice": 2000,
+   "order": 14
+  },
+  "pearl_white": {
+   "name": "Parelwit",
+   "hex": "#F5F5F0",
+   "finish": "pearl",
+   "extraPrice": 2200,
+   "order": 15
+  },
+  "chrome": {
+   "name": "Chroom",
+   "hex": "#C8CCD2",
+   "finish": "chrome",
+   "extraPrice": 6500,
+   "order": 16
+  },
+  "gold_chrome": {
+   "name": "Goudchroom",
+   "hex": "#C9A227",
+   "finish": "chrome",
+   "extraPrice": 8000,
+   "order": 17
+  }
+ },
+ "tracks": {
+  "spa": {
+   "name": "Spa-Francorchamps",
+   "country": "België",
+   "imageTargetName": "spa",
+   "laps": 2,
+   "difficulty": "gemiddeld",
+   "realLengthKm": 7.004,
+   "thumbnailUrl": ""
+  },
+  "zandvoort": {
+   "name": "Zandvoort",
+   "country": "Nederland",
+   "imageTargetName": "zandvoort",
+   "laps": 2,
+   "difficulty": "moeilijk",
+   "realLengthKm": 4.259,
+   "thumbnailUrl": ""
+  },
+  "monza": {
+   "name": "Monza",
+   "country": "Italië",
+   "imageTargetName": "monza",
+   "laps": 3,
+   "difficulty": "makkelijk",
+   "realLengthKm": 5.793,
+   "thumbnailUrl": ""
+  }
+ }
 }

@@ -72,8 +72,18 @@ class MockUnityBridge implements UnityBridge {
   }
 
   // --- Knoppen in de mock-view ---
-  void simulateTargetFound(String name, String kind) =>
-      _emit(UnityMessage(MsgType.targetFound, {'name': name, 'kind': kind}));
+  bool _carLoaded = false;
+
+  void simulateTargetFound(String name, String kind) {
+    _emit(UnityMessage(MsgType.targetFound, {'name': name, 'kind': kind}));
+    // de echte Unity laat de auto eerst binnenrijden; dat duurt ± 2,5 s
+    if (kind == 'car' && !_carLoaded) {
+      _carLoaded = true;
+      Future.delayed(const Duration(milliseconds: 2500), () {
+        if (!_incoming.isClosed) _emit(const UnityMessage(MsgType.carLoaded, {'carAssetKey': 'car_porsche'}));
+      });
+    }
+  }
 
   void simulateTargetLost(String name, String kind) =>
       _emit(UnityMessage(MsgType.targetLost, {'name': name, 'kind': kind}));

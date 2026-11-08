@@ -4,15 +4,45 @@ typedef Doc = DocumentSnapshot<Map<String, dynamic>>;
 
 double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
 
-/// Slots zoals in docs/CONTRACT.md.
-const kSlots = ['wheels', 'spoiler', 'roof', 'mirrors', 'decal'];
+/// Slots zoals in docs/CONTRACT.md (zelfde volgorde als in de garage).
+const kSlots = ['wheels', 'spoiler', 'front', 'skirts', 'rear', 'exhaust', 'roof', 'mirrors', 'decal', 'stance', 'tint'];
 const kSlotLabels = {
   'wheels': 'Velgen',
   'spoiler': 'Spoiler',
+  'front': 'Voorkant',
+  'skirts': 'Sideskirts',
+  'rear': 'Diffuser',
+  'exhaust': 'Uitlaat',
   'roof': 'Dak',
   'mirrors': 'Spiegels',
-  'decal': 'Decals',
+  'decal': 'Striping',
+  'stance': 'Verlaging',
+  'tint': 'Ruiten',
 };
+
+/// Startbudget van een nieuwe speler.
+const kStartCredits = 10000;
+
+/// Saldo en wat de speler al gekocht heeft (users/{uid}).
+class Wallet {
+  final int credits;
+  final Set<String> parts; // assetKeys / part-id's
+  final Set<String> colors; // color-id's
+
+  const Wallet({this.credits = 0, this.parts = const {}, this.colors = const {}});
+
+  factory Wallet.fromDoc(Doc d) {
+    final m = d.data() ?? const {};
+    return Wallet(
+      credits: (m['credits'] as num?)?.toInt() ?? 0,
+      parts: Set<String>.from(m['ownedParts'] ?? const []),
+      colors: Set<String>.from(m['ownedColors'] ?? const []),
+    );
+  }
+
+  bool ownsPart(Part p) => p.price <= 0 || parts.contains(p.id);
+  bool ownsColor(CarColor c) => c.extraPrice <= 0 || colors.contains(c.id);
+}
 
 class Stats {
   final double grip, topSpeed, acceleration;

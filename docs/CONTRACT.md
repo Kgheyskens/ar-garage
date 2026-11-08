@@ -10,7 +10,7 @@ Wijzig je iets aan een bericht of veld? Pas het eerst hier aan, en dan pas in de
 Elk bericht is JSON in deze vorm:
 
 ```json
-{ "type": "applyPart", "payload": { "slot": "spoiler", "assetKey": "spoiler_gt_01" } }
+{ "type": "applyPart", "payload": { "slot": "spoiler", "assetKey": "spoiler_gtwing" } }
 ```
 
 - **Flutter → Unity:** `controller.postMessage("FlutterBridge", "OnFlutterMessage", json)`
@@ -25,11 +25,12 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | --- | --- | --- |
 | `loadScene` | `{ "scene": "Garage" \| "Race" }` | Bij openen van AR Garage of AR Race |
 | `loadModel` | `{ "assetKey": "car_porsche" }` | Auto gekozen; vervangt de huidige auto, alle onderdelen worden gereset |
-| `applyColor` | `{ "hex": "#C0392B" }` | Kleur gekozen |
-| `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_sport_01" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
-| `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "parts": { "wheels": "wheels_sport_01", "spoiler": "spoiler_gt_01" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
+| `applyColor` | `{ "hex": "#C0392B", "finish": "gloss" }` — finish: `gloss`, `metallic`, `matte`, `chrome`, `pearl` | Kleur gekozen |
+| `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_mesh_gold" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
+| `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "colorFinish": "gloss", "parts": { "wheels": "wheels_mesh_gold", "spoiler": "spoiler_gtwing" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
 | `startRace` | `{ "laps": 3 }` | Na `liveReady` (en bij "Opnieuw"): auto op de grid, Unity doet de startlichten |
 | `steer` | `{ "x": -1..1, "y": -1..1 }` | x = sturen, y = gas (1) / rem (-1), ±20× per seconde |
+| `setDiorama` | `{ "on": true }` | Mini-garage rond de auto tonen/verbergen (de schaduw blijft) |
 | `setCameraMode` | `{ "mode": "live" \| "ar" }` | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
 
 ### Unity → Flutter
@@ -43,6 +44,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `configurationState` | zelfde vorm als `loadConfiguration` | Na elke wijziging aan de auto |
 | `lapCompleted` | `{ "lap": 1, "ms": 31245 }` | Ronde voorbij |
 | `raceFinished` | `{ "totalMs": 95012, "bestLapMs": 30877 }` | Race voorbij |
+| `carLoaded` | `{ "carAssetKey": "car_porsche" }` | Garage: de auto is (na het scannen) de garage binnengereden — pas dan toont Flutter het aanpaspaneel |
 | `liveReady` | `{ "trackId": "spa", "points": [[u, v], ...] }` | Live-circuit gebouwd, camera-intro gestart. `points` = parcours van de poster (genormaliseerd) voor de minimap |
 | `raceCountdown` | `{ "lights": 0..5, "go": false }` | Startlichten; `go: true` = lichten uit, racen |
 | `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05 }` | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
@@ -56,30 +58,29 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | Soort | Patroon | Voorbeeld |
 | --- | --- | --- |
 | Auto | `car_<slug>` | `car_porsche` (later `car_ferrari`) |
-| Onderdeel | `<slot>_<slug>_<nn>` | `wheels_sport_01`, `spoiler_gt_01` |
+| Onderdeel | `<slot>_<slug>` (= bestandsnaam van de .glb) | `wheels_mesh_gold`, `spoiler_gtwing` |
 | Model Target | `MT_car_<slug>` | `MT_car_porsche` |
 | Image Target | `IT_track_<slug>` | `IT_track_spa`, `IT_track_zandvoort`, `IT_track_monza` |
 
 - Het Firestore-document-ID van een auto, onderdeel of track **is** zijn assetKey / slug. Zo is er maar één naam per ding.
-- Slots: `wheels`, `spoiler`, `roof`, `mirrors`, `decal`.
+- Slots: `wheels`, `spoiler`, `front`, `skirts`, `rear`, `exhaust`, `roof`, `mirrors`, `decal`, `stance`, `tint`.
 
 ---
 
-## 3. Prefab-afspraak voor een auto (gebruikt in de garage én de race)
+## 3. Auto-prefab en onderdelen (Unity)
 
 ```
-car_porsche (prefab)          ← CarRig.cs, assetKey = "car_porsche"
-├── Body                      ← Renderer(s) met lak → in CarRig.paintRenderers
-├── Anchor_Wheels_FL / FR / RL / RR   ← slot "wheels" (4 anchors, rechts 180° gedraaid)
-├── Anchor_Spoiler            ← slot "spoiler"
-├── Anchor_Roof               ← slot "roof"
-├── Anchor_Mirror_L / R       ← slot "mirrors"
-├── Anchor_Decal              ← slot "decal"
-└── Default_Wheels, ...       ← standaardonderdelen, worden verborgen als er een onderdeel op die slot komt
+car_porsche (prefab)          ← CarRig (paintRenderers = Paint_paint, paintColorProperty = baseColorFactor)
+└── car_porsche (glb)         ← Body_*, Paint_*, Glass_*, Wheels_Front_*, Wheels_Rear_*
 ```
-
-- Onderdeel-prefabs hebben hun oorsprong op het montagepunt en een `PartTag` met hun slot + een collider (voor `partTapped`).
-- Schaal: het prefab moet passen op de grootte van het fysieke autootje in de Model Target. De garage gebruikt de schaal van het autootje; de race-scène schaalt de auto zelf naar het circuit.
+- Onderdelen zijn `.glb`-bestanden in `Assets/Cars/Parts/<assetKey>.glb`, gemaakt met `tools/models/make_parts.py`.
+  Ze staan al op de juiste plek t.o.v. de auto, dus `CarRig` zet ze gewoon op de root (geen anchors nodig).
+- Menu **StreetForge ▸ Onderdelen in catalogus zetten** zet ze allemaal in de `AssetCatalog`.
+- `wheels`: verbergt de standaardwielen (`Wheels_Front*`/`Wheels_Rear*`); de nieuwe wielen heten `Wheels_*_custom_*`.
+- Materiaal `paint` in een onderdeel krijgt de lakkleur en afwerking van de auto.
+- `stance`/`tint` hebben geen zichtbaar model, enkel een node-naam die `CarRig` leest:
+  `SF_stance_-0.0014` (carrosserie in meter omlaag/omhoog), `SF_tint_0A0C0E_0.95` (ruitkleur + dekking).
+- Gemonteerde onderdelen krijgen een `PartTag` + MeshColliders (tikken → `partTapped`).
 
 ---
 
@@ -89,10 +90,10 @@ Code gebruikt Engelse veldnamen. Stats lopen van 0 tot 100.
 
 | Collectie (doc-ID) | Velden |
 | --- | --- |
-| `users/{uid}` | `displayName`, `email`, `createdAt` |
 | `carModels/{assetKey}` | `brand`, `model`, `variant`, `basePrice`, `baseStats {grip, topSpeed, acceleration}`, `modelTargetName`, `assetKey`, `thumbnailUrl` |
 | `parts/{assetKey}` | `slot`, `name`, `price`, `compatibleModelIds [carModelId]`, `statModifiers {grip, topSpeed, acceleration}`, `assetKey` |
-| `colors/{id}` | `name`, `hex`, `finish` (`gloss` \| `matte` \| `metallic`), `extraPrice` |
+| `users/{uid}` | `displayName`, `email`, `credits` (saldo, start 10.000), `ownedParts [partId]`, `ownedColors [colorId]` — kleuren/onderdelen met prijs 0 zijn altijd van jou |
+| `colors/{id}` | `name`, `hex`, `finish` (`gloss` \| `metallic` \| `matte` \| `pearl` \| `chrome`), `extraPrice`, `order` |
 | `configurations/{auto}` | `userId`, `name`, `carModelId`, `colorId`, `parts {slot: partAssetKey}`, `totalPrice`, `stats {…}`, `isFavorite`, `isPublic`, `likes`, `likedBy [uid]`, `createdAt`, `updatedAt` |
 | `tracks/{slug}` | `name`, `imageTargetName`, `laps`, `difficulty`, `thumbnailUrl` |
 | `lapTimes/{auto}` | `userId`, `displayName`, `configurationId`, `trackId`, `lapMs`, `createdAt` |

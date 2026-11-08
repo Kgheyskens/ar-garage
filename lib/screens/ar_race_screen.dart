@@ -53,6 +53,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   bool _showGo = false;
   final List<int> _laps = [];
   int? _totalMs, _bestLapMs;
+  int? _prevBestMs; // je beste ronde op dit circuit vóór deze race (voor de PR-bonus)
+  RaceReward? _reward;
   int _kmh = 0;
   Offset? _carUV; // positie van de auto in postercoördinaten (minimap)
   List<Offset> _trackUV = const [];
@@ -77,7 +79,10 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       return;
     }
     final colors = await Services.catalog.colors();
-    final hex = colors.where((c) => c.id == config.colorId).firstOrNull?.hex;
+    final color = colors.where((c) => c.id == config.colorId).firstOrNull;
+    final uid = Services.auth.currentUser!.uid;
+    await Services.wallet.ensure(uid);
+    _prevBestMs = (await Services.race.myBestLaps(uid).first)[track.id];
     if (!mounted) return;
 
     setState(() {
@@ -91,7 +96,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     _pendingConfig = UnityMessage(MsgType.loadConfiguration, {
       'trackId': track.id,
       'carAssetKey': config.carModelId,
-      'colorHex': hex,
+      'colorHex': color?.hex,
+      'colorFinish': color?.finish,
       'parts': config.parts,
       'stats': config.stats.toMap(),
     });
@@ -170,10 +176,18 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         _saveLap(ms);
       case MsgType.raceFinished:
         _lapWatch.stop();
+        final best = (p['bestLapMs'] as num?)?.toInt();
+        final pb = best != null && (_prevBestMs == null || best < _prevBestMs!);
+        final reward = RaceReward(_laps.length, pb);
+        if (pb) _prevBestMs = best;
         setState(() {
           _phase = _Phase.finished;
           _totalMs = (p['totalMs'] as num?)?.toInt();
-          _bestLapMs = (p['bestLapMs'] as num?)?.toInt();
+          _bestLapMs = best;
+          _reward = reward;
+        });
+        Services.wallet.reward(Services.auth.currentUser!.uid, reward.total).catchError((e) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Beloning niet bewaard: $e')));
         });
     }
   }
@@ -206,6 +220,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       _laps.clear();
       _totalMs = null;
       _bestLapMs = null;
+      _reward = null;
       _kmh = 0;
       _carUV = null;
     });
@@ -219,6 +234,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       _laps.clear();
       _totalMs = null;
       _bestLapMs = null;
+      _reward = null;
     });
     _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
   }
@@ -531,6 +547,17 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                 const SizedBox(height: 4),
                 Text([for (var i = 0; i < _laps.length; i++) 'R${i + 1} ${formatLap(_laps[i])}'].join('   '),
                     textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                if (_reward != null) ...[
+                  const SizedBox(height: 10),
+                  Text('+ ${formatPrice(_reward!.total.toDouble())}',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: const Color(0xFF2ECC71), fontWeight: FontWeight.bold)),
+                  Text(
+                      '${_reward!.laps} rondes × ${formatPrice(RaceReward.perLap.toDouble())} + finish ${formatPrice(RaceReward.finish.toDouble())}'
+                      '${_reward!.newPersonalBest ? ' + persoonlijk record ${formatPrice(RaceReward.personalBest.toDouble())} 🏆' : ''}',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
                 const SizedBox(height: 14),
                 Row(children: [
                   Expanded(

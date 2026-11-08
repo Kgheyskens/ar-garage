@@ -165,8 +165,8 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () => context.push('/ar-garage/${c.carModelId}?config=${c.id}'),
-            icon: const Icon(Icons.view_in_ar),
-            label: Text(isOwner ? 'Aanpassen in AR' : 'Bekijken in AR'),
+            icon: const Icon(Icons.garage_outlined),
+            label: Text(isOwner ? 'Ga naar de garage' : 'Bekijken in de garage'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(

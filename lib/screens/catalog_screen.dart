@@ -34,7 +34,7 @@ class CatalogScreen extends StatelessWidget {
                   subtitle: Text('Vanaf ${formatPrice(car.basePrice)} · scan ${car.modelTargetName}'),
                   trailing: FilledButton.tonal(
                     onPressed: () => context.push('/ar-garage/${car.id}'),
-                    child: const Text('In AR'),
+                    child: const Text('Ga naar de garage'),
                   ),
                 ),
               );

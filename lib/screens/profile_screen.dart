@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
 
@@ -20,6 +21,17 @@ class ProfileScreen extends StatelessWidget {
             title: Text(user?.displayName ?? '—'),
             subtitle: Text(user?.email ?? ''),
           ),
+          if (user != null)
+            StreamBuilder<Wallet>(
+              stream: Services.wallet.watch(user.uid),
+              builder: (_, s) => ListTile(
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: const Text('Saldo'),
+                subtitle: Text('${s.data?.parts.length ?? 0} onderdelen en ${s.data?.colors.length ?? 0} kleuren gekocht'),
+                trailing: Text(s.hasData ? formatPrice(s.data!.credits.toDouble()) : '…',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+            ),
           if (user != null)
             StreamBuilder<List<Configuration>>(
               stream: Services.configurations.mine(user.uid),

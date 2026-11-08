@@ -260,7 +260,7 @@ public class RaceWorld : MonoBehaviour
             var rig = go.GetComponent<CarRig>();
             if (rig != null)
             {
-                if (!string.IsNullOrEmpty(cfg.colorHex)) rig.ApplyColor(cfg.colorHex);
+                if (!string.IsNullOrEmpty(cfg.colorHex)) rig.ApplyColor(cfg.colorHex, cfg.finish);
                 if (cfg.parts != null)
                     foreach (var kv in cfg.parts)
                         if (System.Enum.TryParse<Slot>(kv.Key, out var slot))

@@ -22,6 +22,8 @@ class MsgType {
   static const lapCompleted = 'lapCompleted';
   static const raceFinished = 'raceFinished';
   static const liveReady = 'liveReady';
+  static const setDiorama = 'setDiorama';
+  static const carLoaded = 'carLoaded';
   static const raceCountdown = 'raceCountdown';
   static const raceTelemetry = 'raceTelemetry';
 }

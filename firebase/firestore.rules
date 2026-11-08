@@ -11,9 +11,23 @@ service cloud.firestore {
     match /colors/{id}    { allow read: if signedIn(); allow write: if false; }
     match /tracks/{id}    { allow read: if signedIn(); allow write: if false; }
 
+    // Geld: saldo is een geheel getal ≥ 0 en mag per schrijfactie hoogstens 10.000 stijgen
+    // (startbudget of een racebeloning). Uitgeven (kopen) mag altijd, gekochte items blijven van jou.
+    function creditsOk() {
+      let before = resource == null ? 0 : resource.data.get('credits', 0);
+      let after = request.resource.data.get('credits', 0);
+      return after is int && after >= 0 && after - before <= 10000;
+    }
+    function keepsOwned(field) {
+      return resource == null
+        || !(field in resource.data)
+        || request.resource.data.get(field, []).toSet().hasAll(resource.data.get(field, []));
+    }
+
     match /users/{uid} {
       allow read: if signedIn();
-      allow create, update: if isOwner(uid);
+      allow create, update: if isOwner(uid) && creditsOk()
+        && keepsOwned('ownedParts') && keepsOwned('ownedColors');
     }
 
     match /configurations/{id} {

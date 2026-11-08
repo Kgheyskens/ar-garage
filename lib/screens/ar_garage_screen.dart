@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories.dart' show NotEnoughCredits;
 import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
 import '../unity/ar_view.dart';
 import '../unity/scene_loader.dart';
+import '../widgets/garage_scanner.dart';
 import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 
@@ -37,12 +39,21 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   final Map<String, Part> _selected = {}; // slot → onderdeel
   String _activeSlot = 'color';
   bool _tracked = false;
+  bool _loaded = false; // auto is de garage binnengereden (carLoaded)
   bool _saving = false;
+  bool _decor = true; // mini-garage rond de auto
+  Wallet _wallet = const Wallet();
+  StreamSubscription<Wallet>? _walletSub;
 
   @override
   void initState() {
     super.initState();
     _sub = _bridge.messages.listen(_onUnity);
+    final uid = Services.auth.currentUser!.uid;
+    Services.wallet.ensure(uid);
+    _walletSub = Services.wallet.watch(uid).listen((w) {
+      if (mounted) setState(() => _wallet = w);
+    });
     _load();
   }
 
@@ -80,6 +91,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   Map<String, dynamic> _configPayload() => {
         'carAssetKey': _car!.assetKey,
         'colorHex': _color?.hex,
+        'colorFinish': _color?.finish,
         'parts': {for (final e in _selected.entries) e.key: e.value.assetKey},
       };
 
@@ -89,6 +101,8 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
         _scene.handle(m);
       case MsgType.targetFound:
         if (m.payload['kind'] == 'car') setState(() => _tracked = true);
+      case MsgType.carLoaded:
+        setState(() => _loaded = true);
       case MsgType.targetLost:
         if (m.payload['kind'] == 'car') setState(() => _tracked = false);
       case MsgType.partTapped:
@@ -100,7 +114,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
 
   void _pickColor(CarColor c) {
     setState(() => _color = c);
-    _bridge.send(UnityMessage(MsgType.applyColor, {'hex': c.hex}));
+    _bridge.send(UnityMessage(MsgType.applyColor, {'hex': c.hex, 'finish': c.finish}));
   }
 
   void _pickPart(String slot, Part? p) {
@@ -114,7 +128,64 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
     _bridge.send(UnityMessage(MsgType.applyPart, {'slot': slot, 'assetKey': p?.assetKey}));
   }
 
+  /// Wat in deze build nog niet gekocht is.
+  List<Part> get _unownedParts => _selected.values.where((p) => !_wallet.ownsPart(p)).toList();
+  bool get _colorUnowned => _color != null && !_wallet.ownsColor(_color!);
+  double get _toPay =>
+      _unownedParts.fold<double>(0, (a, p) => a + p.price) + (_colorUnowned ? _color!.extraPrice : 0);
+
+  /// Koopt één onderdeel of kleur meteen (knop in de garage).
+  Future<void> _buy({Part? part, CarColor? color}) async {
+    try {
+      await Services.wallet.buy(Services.auth.currentUser!.uid,
+          parts: [if (part != null) part], colors: [if (color != null) color]);
+      if (mounted) _snack('Gekocht: ${part?.name ?? color?.name}');
+    } on NotEnoughCredits catch (e) {
+      _notEnough(e);
+    }
+  }
+
+  void _notEnough(NotEnoughCredits e) => _snack(
+      'Niet genoeg geld: je hebt ${formatPrice(e.available.toDouble())}, nodig ${formatPrice(e.needed.toDouble())}. Race om te verdienen!');
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _save() async {
+    // eerst alles kopen wat nog niet van jou is
+    if (_toPay > 0) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Nog niet alles gekocht'),
+          content: Text([
+            for (final p in _unownedParts) '• ${p.name}  ${formatPrice(p.price)}',
+            if (_colorUnowned) '• Kleur ${_color!.name}  ${formatPrice(_color!.extraPrice)}',
+            '',
+            'Totaal ${formatPrice(_toPay)} · saldo ${formatPrice(_wallet.credits.toDouble())}',
+          ].join('\n')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuleren')),
+            FilledButton(
+              onPressed: _toPay <= _wallet.credits ? () => Navigator.pop(ctx, true) : null,
+              child: const Text('Kopen en opslaan'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      try {
+        await Services.wallet.buy(Services.auth.currentUser!.uid, parts: _unownedParts, colors: [if (_colorUnowned) _color!]);
+      } on NotEnoughCredits catch (e) {
+        _notEnough(e);
+        return;
+      }
+    }
+    if (!mounted) return;
     final name = await _askName();
     if (name == null) return;
     setState(() => _saving = true);
@@ -157,6 +228,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   @override
   void dispose() {
     _scene.dispose();
+    _walletSub?.cancel();
     _sub?.cancel();
     _bridge.dispose();
     super.dispose();
@@ -170,23 +242,46 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black38,
         title: Text(car?.displayName ?? 'AR Garage'),
+        actions: [
+          IconButton(
+            tooltip: _decor ? 'Garage verbergen' : 'Garage tonen',
+            icon: Icon(_decor ? Icons.garage : Icons.garage_outlined),
+            onPressed: () {
+              setState(() => _decor = !_decor);
+              _bridge.send(UnityMessage(MsgType.setDiorama, {'on': _decor}));
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: Chip(
+                avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                label: Text(formatPrice(_wallet.credits.toDouble())),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Stack(
         children: [
           Positioned.fill(
             child: ArView(bridge: _bridge, mockTargetName: car?.modelTargetName ?? 'MT_car_porsche', loading: !_scene.ready),
           ),
-          if (car != null && !_tracked)
-            Align(
-              alignment: const Alignment(0, 0.4),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text('Richt je camera op het autootje (${car.modelTargetName})'),
-                ),
+          if (car != null)
+            Positioned.fill(
+              child: GarageScanner(
+                cameraReady: _scene.ready,
+                tracked: _tracked,
+                loaded: _loaded,
+                targetName: car.modelTargetName,
               ),
             ),
-          if (car != null && _tracked) Align(alignment: Alignment.bottomCenter, child: _panel(car)),
+          if (car != null && _tracked && _loaded) Align(alignment: Alignment.bottomCenter, child: _panel(car)),
+          if (car != null && !_tracked && _loaded)
+            const Align(
+              alignment: Alignment(0, 0.5),
+              child: Card(child: Padding(padding: EdgeInsets.all(14), child: Text('Auto kwijt — richt je camera terug op je print'))),
+            ),
         ],
       ),
     );
@@ -207,7 +302,10 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(children: [
-                Text(formatPrice(t.price), style: Theme.of(context).textTheme.titleLarge),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Waarde', style: Theme.of(context).textTheme.labelSmall),
+                  Text(formatPrice(t.price), style: Theme.of(context).textTheme.titleLarge),
+                ]),
                 const Spacer(),
                 Text('Grip ${t.stats.grip.round()} · Snelheid ${t.stats.topSpeed.round()} · Acc ${t.stats.acceleration.round()}',
                     style: Theme.of(context).textTheme.bodySmall),
@@ -222,11 +320,12 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
               ),
               const SizedBox(height: 8),
               SizedBox(height: 56, child: _options()),
+              ..._buyBar(),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Opslaan'),
+                icon: Icon(_toPay > 0 ? Icons.shopping_cart_outlined : Icons.save_outlined),
+                label: Text(_toPay > 0 ? 'Kopen en opslaan (${formatPrice(_toPay)})' : 'Opslaan'),
               ),
             ],
           ),
@@ -244,6 +343,29 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
         ),
       );
 
+  /// "Kopen"-balk voor het onderdeel/de kleur die je nu bekijkt, als die nog niet van jou is.
+  List<Widget> _buyBar() {
+    Part? part = _activeSlot == 'color' ? null : _selected[_activeSlot];
+    final color = _activeSlot == 'color' ? _color : null;
+    final unowned = (part != null && !_wallet.ownsPart(part)) || (color != null && !_wallet.ownsColor(color));
+    if (!unowned) return const [];
+    final name = part?.name ?? color!.name;
+    final price = part?.price ?? color!.extraPrice;
+    final affordable = price <= _wallet.credits;
+    return [
+      const SizedBox(height: 8),
+      Row(children: [
+        const Icon(Icons.lock_outline, size: 18),
+        const SizedBox(width: 6),
+        Expanded(child: Text('$name · ${formatPrice(price)}', overflow: TextOverflow.ellipsis)),
+        FilledButton.tonal(
+          onPressed: affordable ? () => _buy(part: part, color: color) : null,
+          child: Text(affordable ? 'Kopen' : 'Te duur'),
+        ),
+      ]),
+    ];
+  }
+
   Widget _options() {
     if (_activeSlot == 'color') {
       return ListView(
@@ -256,29 +378,42 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
                 width: 48,
                 margin: const EdgeInsets.only(right: 8),
                 decoration: BoxDecoration(
-                  color: _hex(c.hex),
                   shape: BoxShape.circle,
-                  border: Border.all(color: _color?.id == c.id ? Colors.white : Colors.transparent, width: 3),
+                  // chroom/parelmoer: glanzend verloop, anders gewoon de kleur
+                  color: c.finish == 'chrome' || c.finish == 'pearl' ? null : _hex(c.hex),
+                  gradient: c.finish == 'chrome' || c.finish == 'pearl'
+                      ? LinearGradient(colors: [_hex(c.hex), Colors.white, _hex(c.hex)])
+                      : null,
+                  border: Border.all(color: _color?.id == c.id ? Colors.white : Colors.white24, width: _color?.id == c.id ? 3 : 1),
                 ),
+                child: _wallet.ownsColor(c) ? null : const Icon(Icons.lock, size: 16, color: Colors.white70),
               ),
             ),
         ],
       );
     }
-    final options = _parts.where((p) => p.slot == _activeSlot).toList();
+    final options = _parts.where((p) => p.slot == _activeSlot).toList()..sort((a, b) => a.price.compareTo(b.price));
     return ListView(
       scrollDirection: Axis.horizontal,
       children: [
-        _optionChip('Standaard', _selected[_activeSlot] == null, () => _pickPart(_activeSlot, null)),
+        _optionChip('Standaard', true, _selected[_activeSlot] == null, () => _pickPart(_activeSlot, null)),
         for (final p in options)
-          _optionChip('${p.name} (+${formatPrice(p.price)})', _selected[_activeSlot]?.id == p.id, () => _pickPart(_activeSlot, p)),
+          _optionChip(_wallet.ownsPart(p) ? p.name : '${p.name} · ${formatPrice(p.price)}', _wallet.ownsPart(p),
+              _selected[_activeSlot]?.id == p.id, () => _pickPart(_activeSlot, p)),
       ],
     );
   }
 
-  Widget _optionChip(String label, bool selected, VoidCallback onTap) => Padding(
+  Widget _optionChip(String label, bool owned, bool selected, VoidCallback onTap) => Padding(
         padding: const EdgeInsets.only(right: 8),
-        child: Center(child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => onTap())),
+        child: Center(
+          child: ChoiceChip(
+            avatar: owned ? null : const Icon(Icons.lock_outline, size: 16),
+            label: Text(label),
+            selected: selected,
+            onSelected: (_) => onTap(),
+          ),
+        ),
       );
 
   Color _hex(String hex) => Color(int.parse(hex.replaceFirst('#', ''), radix: 16) | 0xFF000000);

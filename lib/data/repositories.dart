@@ -43,7 +43,9 @@ class CatalogRepository {
 
   Future<List<CarColor>> colors() async {
     final s = await _db.collection('colors').get();
-    return s.docs.map(CarColor.fromDoc).toList();
+    num order(Doc d) => (d.data()?['order'] as num?) ?? 999;
+    final docs = s.docs.toList()..sort((a, b) => order(a).compareTo(order(b)));
+    return docs.map(CarColor.fromDoc).toList();
   }
 
   Stream<List<Track>> tracks() =>
@@ -105,6 +107,45 @@ class ConfigurationRepository {
       });
 
   Future<void> delete(String id) => _col.doc(id).delete();
+}
+
+class NotEnoughCredits implements Exception {
+  final int needed, available;
+  const NotEnoughCredits(this.needed, this.available);
+}
+
+/// Geld en aankopen. Alles in de app (Firestore-regels beperken valsspelen, zie firestore.rules).
+class WalletRepository {
+  DocumentReference<Map<String, dynamic>> _doc(String uid) => _db.collection('users').doc(uid);
+
+  Stream<Wallet> watch(String uid) => _doc(uid).snapshots().map(Wallet.fromDoc);
+
+  /// Geeft een speler zonder saldo (nieuw, of van vóór het geldsysteem) zijn startbudget.
+  Future<void> ensure(String uid) => _db.runTransaction((tx) async {
+        final snap = await tx.get(_doc(uid));
+        if (snap.exists && snap.data()?['credits'] != null) return;
+        tx.set(_doc(uid), {'credits': kStartCredits, 'ownedParts': <String>[], 'ownedColors': <String>[]}, SetOptions(merge: true));
+      });
+
+  /// Koopt onderdelen en/of kleuren in één keer. Gooit NotEnoughCredits als het saldo niet volstaat.
+  Future<void> buy(String uid, {Iterable<Part> parts = const [], Iterable<CarColor> colors = const []}) =>
+      _db.runTransaction((tx) async {
+        final snap = await tx.get(_doc(uid));
+        final w = Wallet.fromDoc(snap);
+        final newParts = parts.where((p) => !w.ownsPart(p)).toList();
+        final newColors = colors.where((c) => !w.ownsColor(c)).toList();
+        final cost = newParts.fold<double>(0, (a, p) => a + p.price) + newColors.fold<double>(0, (a, c) => a + c.extraPrice);
+        if (cost <= 0) return;
+        if (cost > w.credits) throw NotEnoughCredits(cost.round(), w.credits);
+        tx.update(_doc(uid), {
+          'credits': w.credits - cost.round(),
+          if (newParts.isNotEmpty) 'ownedParts': FieldValue.arrayUnion(newParts.map((p) => p.id).toList()),
+          if (newColors.isNotEmpty) 'ownedColors': FieldValue.arrayUnion(newColors.map((c) => c.id).toList()),
+        });
+      });
+
+  /// Beloning (bv. na een race). Max. 10.000 per keer (zie firestore.rules).
+  Future<void> reward(String uid, int amount) => _doc(uid).update({'credits': FieldValue.increment(amount)});
 }
 
 class RaceRepository {

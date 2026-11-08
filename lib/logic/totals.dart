@@ -27,6 +27,19 @@ String formatPrice(double v) {
   return '€ $b';
 }
 
+/// Beloning na een race: per gereden ronde, een finishbonus en extra bij een persoonlijk record.
+class RaceReward {
+  static const perLap = 600;
+  static const finish = 1000;
+  static const personalBest = 1500;
+
+  final int laps;
+  final bool newPersonalBest;
+  const RaceReward(this.laps, this.newPersonalBest);
+
+  int get total => laps * perLap + finish + (newPersonalBest ? personalBest : 0);
+}
+
 String formatLap(int ms) {
   final m = ms ~/ 60000;
   final s = (ms % 60000) ~/ 1000;
