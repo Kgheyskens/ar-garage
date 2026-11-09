@@ -27,12 +27,15 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `loadModel` | `{ "assetKey": "car_porsche" }` | Auto gekozen; vervangt de huidige auto, alle onderdelen worden gereset |
 | `applyColor` | `{ "hex": "#C0392B", "finish": "gloss" }` — finish: `gloss`, `metallic`, `matte`, `chrome`, `pearl` | Kleur gekozen |
 | `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_mesh_gold" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
-| `applyPartColor` | `{ "slot": "spoiler", "hex": "#E10600" }` — `hex`: eigen kleur, `"paint"` = lakkleur van de auto, `null` = originele kleur. Gratis. Kleurt alle materialen van het onderdeel behalve de vaste (`rubber`, `brake_disc`, `dark_inner`, `light*`, `caliper*`, `fixed_*`); afwerking (glans/metaal) blijft die van het onderdeel. Geldt per slot, dus ook voor een later gekozen onderdeel op die slot | Kleur van een onderdeel gekozen |
-| `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "colorFinish": "gloss", "parts": { "wheels": "wheels_mesh_gold", "spoiler": "spoiler_gtwing" }, "partColors": { "spoiler": "paint", "wheels": "#111111" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
+| `applyPartColor` | `{ "slot": "spoiler", "hex": "#E10600" }` — `hex`: eigen kleur (`"#E10600"`, afwerking van het onderdeel zelf) of met afwerking (`"#E10600|chrome"`; `gloss`, `metallic`, `matte`, `chrome`, `pearl`, `glitter`), `"paint"` = lakkleur van de auto, `null` = originele kleur. Gratis. Kleurt alle materialen van het onderdeel behalve de vaste (`rubber`, `brake_disc`, `dark_inner`, `light*`, `caliper*`, `fixed_*`); afwerking (glans/metaal) blijft die van het onderdeel. Geldt per slot, dus ook voor een later gekozen onderdeel op die slot | Kleur van een onderdeel gekozen |
+| `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "colorFinish": "gloss", "parts": { "wheels": "wheels_mesh_gold", "spoiler": "spoiler_gtwing" }, "partColors": { "spoiler": "paint", "wheels": "#111111" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats`, `trackId` en `layoutId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die poster doet mee; `null` = eender welke poster. `layoutId`: live-circuit uit `Resources/Tracks/<layoutId>.track.json` in plaats van het circuit van de poster) | Bewaarde build openen (garage of race) |
 | `startRace` | `{ "laps": 3 }` | Na `liveReady` (en bij "Opnieuw"): auto op de grid, Unity doet de startlichten |
 | `steer` | `{ "x": -1..1, "y": -1..1 }` | x = sturen, y = gas (1) / rem (-1), ±20× per seconde |
 | `loadGhost` | `{ "samples": [t, x, z, h, ...], "lapLength": 2000, "colorHex": "#7FD1FF" }` | Vóór `startRace`: ghost-race (alle rondes) om tegen te racen (lege lijst = geen ghost) |
 | `setDiorama` | `{ "on": true }` | Mini-garage rond de auto tonen/verbergen (de schaduw blijft) |
+| `loadOpponent` | `{ "uid": "…", "name": "Robin", "mySlot": 1, "carAssetKey": "car_porsche", "colorHex": "#1F3A93", "colorFinish": "gloss", "parts": {…}, "partColors": {…} }` | PvP: een tegenstander (met zijn build). `mySlot` = jouw startplaats. Zet Unity in PvP-modus (vaste startvertraging, `pvpSamples` sturen) |
+| `opponentSamples` | `{ "uid": "…", "samples": [t, x, z, h, ...] }` | PvP: de laatste posities van een tegenstander (uit Firestore), ±2× per seconde |
+| `clearOpponents` | `{}` | PvP voorbij / iemand vertrokken: tegenstanders weg, PvP-modus uit |
 | `setCameraMode` | `{ "mode": "live" \| "ar" }` | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
 
 ### Unity → Flutter
@@ -50,7 +53,8 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `carLoaded` | `{ "carAssetKey": "car_porsche" }` | Garage: de auto is (na het scannen) de garage binnengereden — pas dan toont Flutter het aanpaspaneel |
 | `liveReady` | `{ "trackId": "spa", "points": [[u, v], ...] }` | Live-circuit gebouwd, camera-intro gestart. `points` = parcours van de poster (genormaliseerd) voor de minimap |
 | `raceCountdown` | `{ "lights": 0..5, "go": false }` | Startlichten; `go: true` = lichten uit, racen |
-| `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05, "gu": 0.1, "gv": -0.04 }` (gu/gv = ghost, kan null zijn) | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
+| `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05, "gu": 0.1, "gv": -0.04, "opp": [["uid", u, v], ...] }` (gu/gv = ghost, opp = PvP-tegenstanders; kunnen null zijn) | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
+| `pvpSamples` | `{ "samples": [t, x, z, h, ...], "progress": 1.42, "lap": 1 }` | PvP, elke 0,25 s: je nieuwe posities (zelfde formaat als de ghost) + voortgang in rondes. Flutter schrijft ze naar `pvpRaces/{code}/pos/{uid}` |
 
 **Taakverdeling van de logica:** Flutter is eigenaar van de data. Prijs en stats worden in Flutter berekend (`lib/logic/totals.dart`) en meegegeven. Unity toont alleen wat het krijgt en meldt wat er gemonteerd is.
 
@@ -104,3 +108,19 @@ Code gebruikt Engelse veldnamen. Stats lopen van 0 tot 100.
 | `lapTimes/{auto}` | `userId`, `displayName`, `configurationId`, `trackId`, `lapMs`, `createdAt` |
 
 Toegangsregels: zie `firebase/firestore.rules`.
+
+
+## PvP (Firestore)
+
+- `pvpRaces/{code}`: `{ hostUid, trackId, status: "lobby" | "racing", round, players: { uid: { name, slot, live, finishedMs, car: {carAssetKey, colorHex, colorFinish, parts, partColors} } } }`
+- `pvpRaces/{code}/pos/{uid}`: `{ round, samples: [laatste ~20 samples], progress }` — ±2× per seconde
+- Verloop: host maakt lobby → anderen doen mee met de code → iedereen scant een poster en gaat live (`live: true`) → host start (`status: racing`, `round + 1`) → elke gsm stuurt `startRace` → posities via `pos` → `finishedMs` → laagste tijd wint (+1500). Rematch: host zet `status: lobby`.
+- Waarom eerlijk: elke gsm meet zijn eigen racetijd vanaf zijn eigen GO; een paar honderd ms verschil in starten verandert de uitslag niet, enkel waar je de ander op het scherm ziet.
+
+## Extra circuits
+
+`tracks/{id}` met `layoutId` (en `imageTargetName: ""`): enkel live, start met eender welke poster. De lijn staat in `unity/.../Resources/Tracks/<id>.track.json` (`points` + `live: {lapLength, roadWidth, minCornerRadius}`), gemaakt met `tools/tracks/make_layouts.py` uit echte circuitdata (bacinger/f1-circuits, MIT).
+
+## Meerdere auto's
+
+Elke auto in `carModels` heeft een eigen `assetKey`; het Model Target blijft `MT_car_porsche` (je scant altijd je geprinte Porsche). Unity zet het gekozen model op dat target (GarageController valt terug op het eerste target). Nieuwe auto: `.glb` in `Assets/Cars/Models/<assetKey>.glb` → menu StreetForge ▸ Auto's in catalogus zetten (prefab op printformaat + CarRig) → doc in `carModels` + `assets/cars/<assetKey>.png` voor de carrousel. Onderdelen zijn enkel voor de Porsche (`compatibleModelIds`).

@@ -29,6 +29,11 @@ class MsgType {
   static const ghostRecorded = 'ghostRecorded';
   static const raceCountdown = 'raceCountdown';
   static const raceTelemetry = 'raceTelemetry';
+  // PvP
+  static const loadOpponent = 'loadOpponent';
+  static const opponentSamples = 'opponentSamples';
+  static const clearOpponents = 'clearOpponents';
+  static const pvpSamples = 'pvpSamples';
 }
 
 class UnityMessage {

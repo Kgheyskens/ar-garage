@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -28,8 +30,10 @@ class AuthService {
 }
 
 class CatalogRepository {
-  Stream<List<CarModel>> carModels() =>
-      _db.collection('carModels').snapshots().map((s) => s.docs.map(CarModel.fromDoc).toList());
+  Stream<List<CarModel>> carModels() => _db
+      .collection('carModels')
+      .snapshots()
+      .map((s) => s.docs.map(CarModel.fromDoc).toList()..sort((a, b) => a.order.compareTo(b.order)));
 
   Future<CarModel?> carModel(String id) async {
     final d = await _db.collection('carModels').doc(id).get();
@@ -49,7 +53,21 @@ class CatalogRepository {
   }
 
   Stream<List<Track>> tracks() =>
-      _db.collection('tracks').snapshots().map((s) => s.docs.map(Track.fromDoc).toList());
+      _db.collection('tracks').snapshots().map((s) {
+        // op 'order' (makkelijk → extreem); circuits zonder order achteraan
+        final docs = [...s.docs]..sort((a, b) => ((a.data()['order'] as num?) ?? 99).compareTo((b.data()['order'] as num?) ?? 99));
+        return docs.map(Track.fromDoc).toList();
+      });
+
+  Stream<List<Challenge>> challenges() => _db
+      .collection('challenges')
+      .snapshots()
+      .map((s) => s.docs.map(Challenge.fromDoc).toList()..sort((a, b) => a.order.compareTo(b.order)));
+
+  Future<List<Challenge>> challengesFor(String trackId, String carId) async {
+    final s = await _db.collection('challenges').where('trackId', isEqualTo: trackId).get();
+    return s.docs.map(Challenge.fromDoc).where((c) => c.carId == carId).toList();
+  }
 
   Future<Track?> track(String id) async {
     final d = await _db.collection('tracks').doc(id).get();
@@ -144,6 +162,30 @@ class WalletRepository {
         });
       });
 
+  /// Een auto vrijkopen. Gooit NotEnoughCredits als het saldo niet volstaat.
+  Future<void> buyCar(String uid, CarModel car) => _db.runTransaction((tx) async {
+        final snap = await tx.get(_doc(uid));
+        final w = Wallet.fromDoc(snap);
+        if (w.ownsCar(car)) return;
+        if (car.unlockPrice > w.credits) throw NotEnoughCredits(car.unlockPrice, w.credits);
+        tx.update(_doc(uid), {
+          'credits': w.credits - car.unlockPrice,
+          'ownedCars': FieldValue.arrayUnion([car.id]),
+        });
+      });
+
+  /// Uitdaging voltooid: één keer de beloning. Geeft false als ze al voltooid was.
+  Future<bool> completeChallenge(String uid, Challenge c) => _db.runTransaction((tx) async {
+        final snap = await tx.get(_doc(uid));
+        final w = Wallet.fromDoc(snap);
+        if (w.challenges.contains(c.id)) return false;
+        tx.update(_doc(uid), {
+          'credits': w.credits + c.reward,
+          'completedChallenges': FieldValue.arrayUnion([c.id]),
+        });
+        return true;
+      });
+
   /// Beloning (bv. na een race). Max. 10.000 per keer (zie firestore.rules).
   Future<void> reward(String uid, int amount) => _doc(uid).update({'credits': FieldValue.increment(amount)});
 }
@@ -218,4 +260,114 @@ class RaceRepository {
         }
         return best;
       });
+}
+
+class PvpFull implements Exception {
+  const PvpFull(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// PvP: een race-lobby met een code van 4 tekens (pvpRaces/{code}).
+/// - de host maakt de lobby, anderen doen mee met de code (max. 4 spelers)
+/// - iedereen zet 'live' als hij op de grid staat; de host start als iedereen klaar is (status racing)
+/// - tijdens de race schrijft elke gsm ~2× per seconde zijn laatste posities naar pvpRaces/{code}/pos/{uid};
+///   de andere gsm's luisteren mee en sturen ze naar Unity (OpponentCar)
+/// - op de finish: finishedMs. Wie de laagste totale tijd heeft, wint (elke gsm meet zijn eigen tijd,
+///   dus een kleine vertraging bij de start maakt de uitslag niet oneerlijk).
+class PvpRepository {
+  static const _letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // geen O/0/I/1: makkelijk over te typen
+  static const maxPlayers = 4;
+
+  DocumentReference<Map<String, dynamic>> _race(String code) => _db.collection('pvpRaces').doc(code);
+
+  Map<String, dynamic> _player(User user, int slot, Map<String, dynamic> car) => {
+        'name': (user.displayName?.isNotEmpty ?? false) ? user.displayName : 'Speler ${slot + 1}',
+        'slot': slot,
+        'live': false,
+        'finishedMs': null,
+        'car': car,
+      };
+
+  /// Nieuwe lobby; geeft de code terug.
+  Future<String> create(User user, String trackId, Map<String, dynamic> car) async {
+    final rnd = Random.secure();
+    for (var attempt = 0; attempt < 10; attempt++) {
+      final code = List.generate(4, (_) => _letters[rnd.nextInt(_letters.length)]).join();
+      final ok = await _db.runTransaction((tx) async {
+        final d = await tx.get(_race(code));
+        if (d.exists) return false;
+        tx.set(_race(code), {
+          'hostUid': user.uid,
+          'trackId': trackId,
+          'status': 'lobby',
+          'round': 0,
+          'createdAt': FieldValue.serverTimestamp(),
+          'players': {user.uid: _player(user, 0, car)},
+        });
+        return true;
+      });
+      if (ok) return code;
+    }
+    throw const PvpFull('Kon geen vrije code vinden, probeer opnieuw.');
+  }
+
+  /// Meedoen met een code. Geeft de race terug (voor het circuit).
+  Future<PvpRace> join(User user, String code, Map<String, dynamic> car) async {
+    code = code.trim().toUpperCase();
+    final d = await _race(code).get();
+    if (!d.exists) throw const PvpFull('Geen race met deze code.');
+    final race = PvpRace.fromDoc(d);
+    if (race.player(user.uid) != null) return race; // al binnen
+    if (race.status != 'lobby') throw const PvpFull('Deze race is al gestart.');
+    if (race.players.length >= maxPlayers) throw const PvpFull('Deze race is vol.');
+    final used = race.players.map((p) => p.slot).toSet();
+    final slot = List.generate(maxPlayers, (i) => i).firstWhere((i) => !used.contains(i));
+    await _race(code).update({'players.${user.uid}': _player(user, slot, car)});
+    return race;
+  }
+
+  Stream<PvpRace?> watch(String code) => _race(code).snapshots().map((d) => d.exists ? PvpRace.fromDoc(d) : null);
+
+  Future<void> setLive(String code, String uid, bool live) =>
+      _race(code).update({'players.$uid.live': live, if (live) 'players.$uid.finishedMs': null});
+
+  /// Host: iedereen staat klaar → starten.
+  Future<void> start(String code, int round) => _race(code).update({'status': 'racing', 'round': round + 1});
+
+  /// Host: terug naar de lobby voor een nieuwe race (rematch).
+  Future<void> rematch(String code) => _race(code).update({'status': 'lobby'});
+
+  Future<void> finish(String code, String uid, int totalMs) =>
+      _race(code).update({'players.$uid.finishedMs': totalMs, 'players.$uid.live': false});
+
+  Future<void> leave(String code, String uid, {required bool host}) async {
+    try {
+      if (host) {
+        await _race(code).delete();
+      } else {
+        await _race(code).update({'players.$uid': FieldValue.delete()});
+      }
+      await _race(code).collection('pos').doc(uid).delete();
+    } catch (_) {
+      // lobby al weg: niets te doen
+    }
+  }
+
+  /// Eigen posities (de laatste ~1 s; de ontvanger slaat dubbele samples over).
+  Future<void> pushPositions(String code, String uid, int round, List<int> samples, double progress) =>
+      _race(code).collection('pos').doc(uid).set({'round': round, 'samples': samples, 'progress': progress});
+
+  /// Posities van iedereen in deze race (ook je eigen; die sla je over).
+  Stream<List<({String uid, int round, List<int> samples, double progress})>> positions(String code) =>
+      _race(code).collection('pos').snapshots().map((s) => [
+            for (final d in s.docs)
+              (
+                uid: d.id,
+                round: (d.data()['round'] as num?)?.toInt() ?? 0,
+                samples: List<int>.from(((d.data()['samples'] as List?) ?? const []).map((e) => (e as num).toInt())),
+                progress: (d.data()['progress'] as num?)?.toDouble() ?? 0,
+              ),
+          ]);
 }

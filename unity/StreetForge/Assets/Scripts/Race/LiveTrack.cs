@@ -13,6 +13,7 @@ public class LiveTrack : MonoBehaviour
     public TrackPath Path { get; private set; }
     public float Scale { get; private set; }          // meter per posterbreedte-eenheid (u,v)
     public float HalfWidth { get; private set; }
+    public TrackLayout Layout { get; private set; }
     public string TrackId { get; private set; }
 
     float[] barrierL, barrierR;   // afstand middenlijn → vangrail, per punt
@@ -61,14 +62,15 @@ public class LiveTrack : MonoBehaviour
 
     // ------------------------------------------------------------------ opbouw
 
-    public static LiveTrack Build(Transform parent, RaceTrack poster, RaceWorld art)
+    public static LiveTrack Build(Transform parent, TrackLayout layout, RaceWorld art)
     {
-        var go = new GameObject($"Live_{poster.TrackId}");
+        var go = new GameObject($"Live_{layout.Id}");
         go.transform.SetParent(parent, false);
         var lt = go.AddComponent<LiveTrack>();
-        lt.TrackId = poster.TrackId;
-        lt.HalfWidth = art.roadWidth / 2f;
-        lt.Path = TrackPath.FromPoster(poster.PosterUV, art.lapLength, 2f, art.minCornerRadius, out float scale);
+        lt.TrackId = layout.Id;
+        lt.Layout = layout;
+        lt.HalfWidth = layout.RoadWidth / 2f;
+        lt.Path = TrackPath.FromPoster(layout.UV, layout.LapLength, 2f, layout.MinCornerRadius, out float scale);
         lt.Scale = scale;
         lt.Analyse(art);
         lt.BuildAll(art);

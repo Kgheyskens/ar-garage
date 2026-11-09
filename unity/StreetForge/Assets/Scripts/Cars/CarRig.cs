@@ -38,9 +38,31 @@ public class CarRig : MonoBehaviour
     public Renderer[] paintRenderers;
     [Tooltip("baseColorFactor voor glTFast-materialen, _BaseColor voor URP Lit")]
     public string paintColorProperty = "baseColorFactor";
+    [Tooltip("Extra: materialen waarvan de naam zo begint, zijn lak (handig bij renderers met meerdere materialen)")]
+    public string[] paintMaterialNames = Array.Empty<string>();
+    [Tooltip("De lak zit in een textuur (bv. een zwarte auto): die weghalen zodat de gekozen kleur zichtbaar is")]
+    public bool paintClearsTexture;
 
     [Header("Slots (optioneel: zonder instelling gaat alles op de root)")]
     public SlotSetup[] slots = Array.Empty<SlotSetup>();
+
+    [Header("Andere auto's: onderdelen passend maken (niet voor de 911, daarvoor zijn ze gemaakt)")]
+    [Tooltip("Onderdelen schalen van de 911 naar de maten van deze auto; velgen op de eigen wielposities")]
+    public bool fitParts;
+    [Tooltip("Rechtervoorwiel: x-midden, y-midden, z-midden, straal (printformaat)")]
+    public Vector4 frontWheel;
+    [Tooltip("Rechterachterwiel: x-midden, y-midden, z-midden, straal")]
+    public Vector4 rearWheel;
+    [Tooltip("Materialen van de eigen wielen (verborgen bij andere velgen, zakken niet mee bij verlaging)")]
+    public string[] wheelMaterialNames = Array.Empty<string>();
+    [Tooltip("Materialen van de ruiten (voor ruittint)")]
+    public string[] glassMaterialNames = Array.Empty<string>();
+
+    // de 911 (printformaat) waarvoor alle onderdelen gemaakt zijn: buitenmaten en de wielen van de onderdelen
+    // (carrosserie zonder wielen: de onderkant van de bumper telt, niet de onderkant van de banden)
+    static readonly Vector3 RefMin = new(-0.0482f, 0.0046f, -0.1073f), RefMax = new(0.0485f, 0.0615f, 0.1071f);
+    static readonly Vector4 RefFront = new(0.0412f, 0.0161f, 0.0585f, 0.0161f), RefRear = new(0.0373f, 0.0161f, -0.0611f, 0.0161f);
+    Transform partFit;   // kind waarin onderdelen (behalve velgen) van 911-maten naar deze auto geschaald worden
 
     [Header("Ruiten")]
     [Tooltip("Kleur + dekking van de ramen zonder ruittint")]
@@ -64,14 +86,28 @@ public class CarRig : MonoBehaviour
     public string Finish { get; private set; } = "gloss";
     Color paintColor = new(0.75f, 0.05f, 0.05f);
     bool hasColor;
+    readonly List<(Renderer r, Material m)> paintMats = new();
+    const float PartUv = 0.008f;   // onderdelen: 1 UV = 8 mm (make_parts.py), voor de grootte van de glitter
 
     void Awake()
     {
+        // alle lak-materialen (eigen kopieën): de renderers uit de Inspector + materialen op naam
+        foreach (var r in paintRenderers) if (r) paintMats.Add((r, r.material));
+        if (paintMaterialNames.Length > 0)
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.materials;
+                foreach (var m in mats)
+                    if (m != null && !paintMats.Exists(x => x.m == m) && Array.Exists(paintMaterialNames, n => m.name.StartsWith(n)))
+                        paintMats.Add((r, m));
+            }
+
+        if (fitParts) BuildFit();
         foreach (var r in GetComponentsInChildren<Renderer>(true))
         {
-            if (r.name.StartsWith("Wheels_")) continue;
+            if (r.name.StartsWith("Wheels_") || IsOwnWheel(r)) continue;
             bodyParts.Add((r.transform, r.transform.localPosition));
-            if (r.name.StartsWith("Glass_window") && r.sharedMaterial != null)
+            if ((r.name.StartsWith("Glass_window") || HasMaterial(r, glassMaterialNames)) && r.sharedMaterial != null)
             {
                 // fabrieksglas iets lichter dan in het model, zodat ruittint zichtbaar verschil maakt
                 windows.Add((r, factoryGlass));
@@ -79,6 +115,68 @@ public class CarRig : MonoBehaviour
             }
         }
     }
+
+    // ------------------------------------------------------------------ andere auto's
+
+    static bool HasMaterial(Renderer r, string[] names)
+    {
+        if (names == null || names.Length == 0) return false;
+        foreach (var m in r.sharedMaterials)
+            if (m != null && Array.Exists(names, n => m.name.StartsWith(n))) return true;
+        return false;
+    }
+
+    bool IsOwnWheel(Renderer r) => fitParts && HasMaterial(r, wheelMaterialNames);
+
+    /// <summary>Kind "PartFit": schaal en verschuiving van de 911-maten naar de buitenmaten van deze auto.</summary>
+    void BuildFit()
+    {
+        var rs = GetComponentsInChildren<Renderer>(true);
+        if (rs.Length == 0) return;
+        // buitenmaten in de coördinaten van de root (zonder de rotatie/schaal van de root zelf)
+        var min = Vector3.positiveInfinity;
+        var max = Vector3.negativeInfinity;
+        foreach (var r in rs)
+        {
+            if (IsOwnWheel(r)) continue;   // enkel de carrosserie
+            var b = r.localBounds;
+            for (int k = 0; k < 8; k++)
+            {
+                var corner = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                var p = transform.InverseTransformPoint(r.transform.TransformPoint(corner));
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+            }
+        }
+        var refSize = RefMax - RefMin;
+        var size = max - min;
+        var scale = new Vector3(size.x / refSize.x, size.y / refSize.y, size.z / refSize.z);
+        partFit = new GameObject("PartFit").transform;
+        partFit.SetParent(transform, false);
+        partFit.localScale = scale;
+        partFit.localPosition = min - Vector3.Scale(scale, RefMin);
+    }
+
+    /// <summary>Velgen (gemaakt voor de 911) op de wielposities en wielmaat van deze auto zetten, per as.</summary>
+    void FitWheels(GameObject wheelPart)
+    {
+        foreach (var t in wheelPart.GetComponentsInChildren<Transform>(true))
+        {
+            Vector4 me, refW;
+            if (t.name.StartsWith("Wheels_Front")) { me = frontWheel; refW = RefFront; }
+            else if (t.name.StartsWith("Wheels_Rear")) { me = rearWheel; refW = RefRear; }
+            else continue;
+            if (me.w <= 0) continue;
+            float k = me.w / refW.w;                        // wielmaat
+            float sx = me.x / refW.x;                       // spoorbreedte
+            t.localScale = new Vector3(sx, k, k);
+            t.localPosition = new Vector3(0, me.y - k * refW.y, me.z - k * refW.z);
+        }
+    }
+
+    /// <summary>Verlaging in de coördinaten van het anker (PartFit is geschaald).</summary>
+    Vector3 DropOffset(Transform anchor) =>
+        new(0, anchor == partFit && partFit != null ? drop / Mathf.Max(partFit.localScale.y, 1e-4f) : drop, 0);
 
     // ------------------------------------------------------------------ lak
 
@@ -92,26 +190,35 @@ public class CarRig : MonoBehaviour
         Finish = string.IsNullOrEmpty(finish) ? "gloss" : finish;
         paintColor = color;
         hasColor = true;
-        foreach (var r in paintRenderers) if (r) Paint(r.material);
+        foreach (var (r, m) in paintMats) if (m) Paint(r, m, 0f, true);
         foreach (var slot in partMats.Keys) Recolor(slot);
     }
 
-    void Paint(Material m)
+    /// <summary>Lakkleur + afwerking op één materiaal (carrosserie of onderdeel "in lakkleur").</summary>
+    void Paint(Renderer r, Material m, float uvUnit, bool body)
     {
-        SetColor(m, paintColor);
-        var (metal, rough) = Finish switch
+        Glitter.Off(r, m);
+        if (body && paintClearsTexture)
         {
-            "matte" => (0.05f, 0.75f),
-            "metallic" => (0.85f, 0.28f),
-            "chrome" => (1f, 0.04f),
-            "pearl" => (0.55f, 0.15f),
-            _ => (0.35f, 0.18f),            // gloss
-        };
-        if (m.HasProperty("metallicFactor")) m.SetFloat("metallicFactor", metal);
-        if (m.HasProperty("roughnessFactor")) m.SetFloat("roughnessFactor", rough);
-        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
-        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 1f - rough);
+            if (m.HasProperty("baseColorTexture")) m.SetTexture("baseColorTexture", null);
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
+        }
+        SetColor(m, paintColor);
+        var (metal, rough) = FinishLook(Finish);
+        SetLook(m, metal, rough);
+        if (Finish == "glitter") Glitter.On(r, m, paintColor, transform, uvUnit);
     }
+
+    /// <summary>Afwerking → (metallic, roughness) in het glTF-PBR-model.</summary>
+    public static (float metal, float rough) FinishLook(string finish) => finish switch
+    {
+        "matte" => (0.05f, 0.75f),
+        "metallic" => (0.85f, 0.28f),
+        "chrome" => (1f, 0.04f),
+        "pearl" => (0.55f, 0.15f),
+        "glitter" => (0.8f, 0.32f),
+        _ => (0.35f, 0.18f),            // gloss
+    };
 
     static void SetLook(Material m, float metal, float rough)
     {
@@ -138,7 +245,8 @@ public class CarRig : MonoBehaviour
         return false;
     }
 
-    /// <param name="value">"#RRGGBB" = eigen kleur, "paint" = lakkleur van de auto, null/"" = origineel</param>
+    /// <param name="value">"#RRGGBB" (afwerking van het onderdeel zelf), "#RRGGBB|chrome" (met afwerking:
+    /// gloss, metallic, matte, chrome, pearl, glitter), "paint" = lakkleur van de auto, null/"" = origineel</param>
     public void SetPartColor(Slot slot, string value)
     {
         if (string.IsNullOrEmpty(value) || value == "original") partColors.Remove(slot);
@@ -150,20 +258,35 @@ public class CarRig : MonoBehaviour
     {
         if (!partMats.TryGetValue(slot, out var list)) return;
         partColors.TryGetValue(slot, out var mode);
-        bool custom = mode != null && mode != "paint" && ColorUtility.TryParseHtmlString(mode, out _);
+        // "#RRGGBB|finish" opsplitsen
+        string hexPart = mode, finish = null;
+        if (mode != null && mode.Contains("|"))
+        {
+            var bits = mode.Split('|');
+            hexPart = bits[0];
+            finish = bits[1];
+        }
+        Color c = default;
+        bool custom = mode != null && mode != "paint" && ColorUtility.TryParseHtmlString(hexPart, out c);
         foreach (var pm in list)
         {
             if (pm.m == null) continue;
+            Glitter.Off(pm.r, pm.m);
             if ((mode == "paint" || (mode == null && pm.paint)) && hasColor)
             {
-                Paint(pm.m);
+                Paint(pm.r, pm.m, PartUv, false);
             }
             else if (custom)
             {
-                ColorUtility.TryParseHtmlString(mode, out var c);
-                c.a = pm.color.a;
-                SetColor(pm.m, c);
-                SetLook(pm.m, pm.metal, pm.rough);   // zelfde afwerking (carbon blijft carbon-glans, chroom blijft chroom)
+                SetColor(pm.m, new Color(c.r, c.g, c.b, pm.color.a));
+                if (finish == null)
+                    SetLook(pm.m, pm.metal, pm.rough);   // afwerking van het onderdeel zelf (chroom blijft chroom)
+                else
+                {
+                    var (metal, rough) = FinishLook(finish);
+                    SetLook(pm.m, metal, rough);
+                    if (finish == "glitter") Glitter.On(pm.r, pm.m, c, transform, PartUv);
+                }
             }
             else
             {
@@ -217,8 +340,9 @@ public class CarRig : MonoBehaviour
         foreach (var anchor in Anchors(slot))
         {
             var go = Instantiate(prefab, anchor, false);
-            go.transform.localPosition = slot == Slot.wheels ? Vector3.zero : new Vector3(0, drop, 0);
+            go.transform.localPosition = slot == Slot.wheels ? Vector3.zero : DropOffset(anchor);
             go.transform.localRotation = Quaternion.identity;
+            if (fitParts && slot == Slot.wheels) FitWheels(go);
             ReadMarkers(go);
             if (!partMats.TryGetValue(slot, out var mats)) partMats[slot] = mats = new List<PartMat>();
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -246,6 +370,7 @@ public class CarRig : MonoBehaviour
     {
         var setup = Array.Find(slots, s => s.slot == slot);
         if (setup != null && setup.anchors != null && setup.anchors.Length > 0) return setup.anchors;
+        if (partFit != null && slot != Slot.wheels) return new[] { partFit };
         return new[] { transform };
     }
 
@@ -256,7 +381,7 @@ public class CarRig : MonoBehaviour
         var list = new List<GameObject>();
         if (slot == Slot.wheels)
             foreach (var r in GetComponentsInChildren<Renderer>(true))
-                if (r.name.StartsWith("Wheels_") && !r.name.Contains("_custom")) list.Add(r.gameObject);
+                if ((r.name.StartsWith("Wheels_") && !r.name.Contains("_custom")) || IsOwnWheel(r)) list.Add(r.gameObject);
         return list;
     }
 
@@ -284,7 +409,7 @@ public class CarRig : MonoBehaviour
         foreach (var (t, pos) in bodyParts) if (t) t.localPosition = pos + new Vector3(0, d, 0);
         foreach (var kv in mounted)
             if (kv.Key != Slot.wheels)
-                foreach (var go in kv.Value) if (go) go.transform.localPosition = new Vector3(0, d, 0);
+                foreach (var go in kv.Value) if (go) go.transform.localPosition = DropOffset(go.transform.parent);
     }
 
     void SetTint(Color? c, float alpha)

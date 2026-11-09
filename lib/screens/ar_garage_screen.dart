@@ -38,6 +38,8 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   CarColor? _color;
   final Map<String, Part> _selected = {}; // slot → onderdeel
   final Map<String, String> _partColors = {}; // slot → "#RRGGBB" of "paint" (gratis)
+  String? _paintFinish; // gekozen afwerking van de lak (gratis); null = die van de kleur
+  String? get _finish => _paintFinish ?? _color?.finish;
   String _activeSlot = 'color';
   bool _tracked = false;
   bool _loaded = false; // auto is de garage binnengereden (carLoaded)
@@ -77,6 +79,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
           if (p != null) _selected[e.key] = p;
         }
         _partColors.addAll(existing.partColors);
+        _paintFinish = existing.paintFinish;
       }
     });
 
@@ -93,7 +96,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   Map<String, dynamic> _configPayload() => {
         'carAssetKey': _car!.assetKey,
         'colorHex': _color?.hex,
-        'colorFinish': _color?.finish,
+        'colorFinish': _finish,
         'parts': {for (final e in _selected.entries) e.key: e.value.assetKey},
         'partColors': _partColors,
       };
@@ -117,7 +120,12 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
 
   void _pickColor(CarColor c) {
     setState(() => _color = c);
-    _bridge.send(UnityMessage(MsgType.applyColor, {'hex': c.hex, 'finish': c.finish}));
+    _bridge.send(UnityMessage(MsgType.applyColor, {'hex': c.hex, 'finish': _finish}));
+  }
+
+  void _pickPaintFinish(String? finish) {
+    setState(() => _paintFinish = finish);
+    if (_color != null) _bridge.send(UnityMessage(MsgType.applyColor, {'hex': _color!.hex, 'finish': _finish}));
   }
 
   void _pickPart(String slot, Part? p) {
@@ -171,6 +179,11 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   }
 
   Future<void> _save() async {
+    // een build bewaren kan enkel met een auto die je bezit (bekijken mag altijd, bv. uit de community)
+    if (_car != null && !_wallet.ownsCar(_car!)) {
+      _snack('Koop de ${_car!.displayName} eerst vrij in de catalogus (${formatPrice(_car!.unlockPrice.toDouble())}).');
+      return;
+    }
     // eerst alles kopen wat nog niet van jou is
     if (_toPay > 0) {
       final ok = await showDialog<bool>(
@@ -217,6 +230,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       parts: {for (final e in _selected.entries) e.key: e.value.assetKey},
       // enkel kleuren bewaren van slots waar ook echt een onderdeel op zit
       partColors: {for (final e in _partColors.entries) if (_selected.containsKey(e.key)) e.key: e.value},
+      paintFinish: _paintFinish,
       totalPrice: t.price,
       stats: t.stats,
       isFavorite: own && _existing!.isFavorite,
@@ -337,9 +351,11 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
               ),
               const SizedBox(height: 8),
               SizedBox(height: 56, child: _options()),
+              if (_activeSlot == 'color') SizedBox(height: 40, child: _paintFinishRow()),
               if (kColorableSlots.contains(_activeSlot) && _selected[_activeSlot] != null) ...[
                 const SizedBox(height: 4),
                 SizedBox(height: 40, child: _partColorRow(_activeSlot)),
+                SizedBox(height: 40, child: _partFinishRow(_activeSlot)),
               ],
               ..._buyBar(),
               const SizedBox(height: 8),
@@ -425,9 +441,58 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
     );
   }
 
+  /// Afwerking van de lak (gratis): de afwerking van de kleur zelf, of glans/metallic/mat/chroom/parel/glitter.
+  Widget _paintFinishRow() => ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final (key, label) in kPartFinishes)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Center(
+                child: ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: key == 'glitter' ? const Icon(Icons.auto_awesome, size: 14) : null,
+                  label: Text(key == null ? 'Standaard' : label),
+                  selected: _paintFinish == key,
+                  onSelected: (_) => _pickPaintFinish(key),
+                ),
+              ),
+            ),
+        ],
+      );
+
+  /// Afwerking voor de gekozen onderdeelkleur (enkel bij een kleur uit het palet).
+  Widget _partFinishRow(String slot) {
+    final current = _partColors[slot];
+    final enabled = current != null && current != kPartColorPaint;
+    final (hex, finish) = enabled ? splitPartColor(current!) : ('', null);
+    return ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        for (final (key, label) in kPartFinishes)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Center(
+              child: ChoiceChip(
+                visualDensity: VisualDensity.compact,
+                avatar: key == 'glitter' ? const Icon(Icons.auto_awesome, size: 14) : null,
+                label: Text(label),
+                selected: enabled && finish == key,
+                onSelected: enabled ? (_) => _pickPartColor(slot, key == null ? hex : '$hex|$key') : null,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// Gratis kleurkeuze voor het onderdeel op deze slot: origineel, lakkleur of een kleur uit het palet.
   Widget _partColorRow(String slot) {
     final current = _partColors[slot];
+    // de gekozen afwerking blijft behouden als je een andere kleur kiest
+    final finish = current == null || current == kPartColorPaint ? null : splitPartColor(current).$2;
+    String withFinish(String hex) => finish == null ? hex : '$hex|$finish';
+    final currentHex = current == null || current == kPartColorPaint ? null : splitPartColor(current).$1;
     Widget dot({required String tooltip, required bool selected, required VoidCallback onTap, Color? color, Gradient? gradient, Widget? child}) =>
         Tooltip(
           message: tooltip,
@@ -465,7 +530,12 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
           child: const Icon(Icons.directions_car, size: 16, color: Colors.white),
         ),
         for (final (name, hex) in kPartPalette)
-          dot(tooltip: name, selected: current == hex, onTap: () => _pickPartColor(slot, hex), color: _hex(hex)),
+          dot(
+            tooltip: name,
+            selected: currentHex == hex,
+            onTap: () => _pickPartColor(slot, withFinish(hex)),
+            color: _hex(hex),
+          ),
       ],
     );
   }

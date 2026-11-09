@@ -795,45 +795,37 @@ def door_roundel():
 S = lambda g=0, t=0, a=0: {'grip': g, 'topSpeed': t, 'acceleration': a}
 PARTS = [
     # velgen
-    ('wheels_sport5_silver', 'wheels', 'Sport 5-spaaks · zilver', 900, S(3, 0, 2), lambda: wheel_set('sport5', 'silver')),
-    ('wheels_sport5_black', 'wheels', 'Sport 5-spaaks · zwart', 950, S(3, 0, 2), lambda: wheel_set('sport5', 'black')),
-    ('wheels_split5_gunmetal', 'wheels', 'Split 5-spaaks · gunmetal', 1300, S(4, 1, 2), lambda: wheel_set('split5', 'gunmetal', caliper='yellow')),
-    ('wheels_y6_silver', 'wheels', 'Y-spaak · zilver', 1150, S(4, 0, 3), lambda: wheel_set('y6', 'silver')),
-    ('wheels_mesh_gold', 'wheels', 'Kruisspaak · goud', 2400, S(6, 0, 3), lambda: wheel_set('mesh', 'gold', caliper='red')),
-    ('wheels_mesh_silver', 'wheels', 'Kruisspaak · zilver', 2100, S(6, 0, 3), lambda: wheel_set('mesh', 'silver', 'chrome')),
-    ('wheels_multi10_silver', 'wheels', 'Multispaak 10 · zilver', 1400, S(4, 1, 3), lambda: wheel_set('multi', 'silver')),
-    ('wheels_mono7_bronze', 'wheels', 'Monoblock · brons', 2800, S(7, 1, 5), lambda: wheel_set('mono7', 'bronze', caliper='yellow')),
-    ('wheels_fan_white', 'wheels', 'Turbo Fan · wit', 1900, S(3, 4, 2), lambda: wheel_set('fan', 'black', caliper='red')),
-    ('wheels_dish_chrome', 'wheels', 'Deep Dish · chroom', 2600, S(5, -1, 2), lambda: wheel_set('dish', 'black', 'chrome')),
-    ('wheels_aero_carbon', 'wheels', 'Aero disc · carbon', 3400, S(4, 7, 4), lambda: wheel_set('aero', 'carbon', 'red')),
-    ('wheels_centerlock_black', 'wheels', 'Centerlock · satijnzwart', 3100, S(6, 1, 4), lambda: wheel_set('centerlock', 'matte_black', 'red')),
+    ('wheels_sport5_silver', 'wheels', 'Sport 5-spaaks', 900, S(3, 0, 2), lambda: wheel_set('sport5', 'silver')),
+    ('wheels_split5_gunmetal', 'wheels', 'Split 5-spaaks', 1300, S(4, 1, 2), lambda: wheel_set('split5', 'gunmetal', caliper='yellow')),
+    ('wheels_y6_silver', 'wheels', 'Y-spaak', 1150, S(4, 0, 3), lambda: wheel_set('y6', 'silver')),
+    ('wheels_mesh_gold', 'wheels', 'Kruisspaak', 2400, S(6, 0, 3), lambda: wheel_set('mesh', 'gold', caliper='red')),
+    ('wheels_multi10_silver', 'wheels', 'Multispaak 10', 1400, S(4, 1, 3), lambda: wheel_set('multi', 'silver')),
+    ('wheels_mono7_bronze', 'wheels', 'Monoblock', 2800, S(7, 1, 5), lambda: wheel_set('mono7', 'bronze', caliper='yellow')),
+    ('wheels_fan_white', 'wheels', 'Turbo Fan', 1900, S(3, 4, 2), lambda: wheel_set('fan', 'black', caliper='red')),
+    ('wheels_dish_chrome', 'wheels', 'Deep Dish', 2600, S(5, -1, 2), lambda: wheel_set('dish', 'black', 'chrome')),
+    ('wheels_aero_carbon', 'wheels', 'Aero disc', 3400, S(4, 7, 4), lambda: wheel_set('aero', 'carbon', 'red')),
+    ('wheels_centerlock_black', 'wheels', 'Centerlock', 3100, S(6, 1, 4), lambda: wheel_set('centerlock', 'matte_black', 'red')),
     ('wheels_offroad', 'wheels', 'Offroad + noppenbanden', 1500, S(10, -8, -2), lambda: wheel_set('offroad', 'white', caliper='disc')),
     # spoilers
-    ('spoiler_lip', 'spoiler', 'Lip spoiler · carbon', 450, S(2, 1, 0), lambda: {'Spoiler': lip_spoiler()}),
-    ('spoiler_ducktail', 'spoiler', 'Ducktail', 700, S(4, 0, 0), lambda: {'Spoiler': ducktail()}),
-    ('spoiler_ducktail_carbon', 'spoiler', 'Ducktail · carbon', 1000, S(4, 0, 1), lambda: {'Spoiler': ducktail('carbon')}),
+    ('spoiler_lip', 'spoiler', 'Lip spoiler', 450, S(2, 1, 0), lambda: {'Spoiler': lip_spoiler()}),
     ('spoiler_popup', 'spoiler', 'Pop-up spoiler', 1100, S(5, 0, 0), lambda: {'Spoiler': popup_spoiler()}),
-    ('spoiler_whaletail', 'spoiler', 'Whale tail', 1200, S(6, -1, 0), lambda: {'Spoiler': whaletail()}),
-    ('spoiler_gtwing', 'spoiler', 'GT-vleugel · carbon', 2200, S(10, -3, 0), lambda: {'Spoiler': gt_wing('carbon', 16, chord=12)}),
+    ('spoiler_gtwing', 'spoiler', 'GT-vleugel', 2200, S(10, -3, 0), lambda: {'Spoiler': gt_wing('carbon', 16, chord=12)}),
     ('spoiler_swanneck', 'spoiler', 'Swan neck-vleugel', 2900, S(12, -3, 0), lambda: {'Spoiler': gt_wing('carbon', 17, swan=True)}),
     ('spoiler_timeattack', 'spoiler', 'Time Attack-vleugel', 4200, S(16, -6, 0), lambda: {'Spoiler': time_attack()}),
     # voorkant
-    ('front_lip_carbon', 'front', 'Frontlip · carbon', 600, S(2, 1, 0), lambda: {'Front': front_lip()}),
-    ('front_lip_paint', 'front', 'Frontlip · in lakkleur', 500, S(2, 1, 0), lambda: {'Front': front_lip('paint')}),
+    ('front_lip_carbon', 'front', 'Frontlip', 600, S(2, 1, 0), lambda: {'Front': front_lip()}),
     ('front_splitter_race', 'front', 'Race-splitter', 1500, S(6, -1, 0), lambda: {'Front': race_splitter()}),
     ('front_towhook', 'front', 'Frontlip + sleeplus', 900, S(2, 1, 0), lambda: {'Front': front_lip() + tow_hook()}),
     ('front_canards', 'front', 'Canards', 800, S(4, -1, 0), lambda: {'Front': canards() + front_lip()}),
     # sideskirts
-    ('skirts_paint', 'skirts', 'Sideskirts · in lakkleur', 650, S(1, 1, 0), lambda: {'Skirts': skirts('paint')}),
-    ('skirts_carbon', 'skirts', 'Sideskirts · carbon', 1100, S(2, 1, 0), lambda: {'Skirts': skirts('carbon', 43.4)}),
+    ('skirts_carbon', 'skirts', 'Sideskirts', 1100, S(2, 1, 0), lambda: {'Skirts': skirts('carbon', 43.4)}),
     ('skirts_race', 'skirts', 'Race-skirts met winglets', 1500, S(4, 0, 0), lambda: {'Skirts': skirts('carbon', 43.4, True)}),
     # diffuser
     ('diffuser_street', 'rear', 'Diffuser · street', 700, S(2, 1, 0), lambda: {'Diffuser': diffuser()}),
     ('diffuser_race', 'rear', 'Diffuser · race', 1600, S(6, 0, 0), lambda: {'Diffuser': diffuser(30, -82, -107.5, 6, 4.2)}),
-    ('diffuser_gloss', 'rear', 'Diffuser · hoogglans zwart', 900, S(3, 1, 0), lambda: {'Diffuser': diffuser(27, -84, -105, 4, 3.0, 'black')}),
     # uitlaten
     ('diffuser_rainlight', 'rear', 'Race-diffuser + regenlicht', 2000, S(6, 0, 0), lambda: {'Diffuser': rain_light()}),
-    ('exhaust_dual_chrome', 'exhaust', 'Dubbele uitlaat · chroom', 600, S(0, 2, 3), lambda: {'Exhaust': exhaust('dual')}),
+    ('exhaust_dual_chrome', 'exhaust', 'Dubbele uitlaat', 600, S(0, 2, 3), lambda: {'Exhaust': exhaust('dual')}),
     ('exhaust_quad', 'exhaust', 'Vierdubbele uitlaat', 1100, S(0, 3, 5), lambda: {'Exhaust': exhaust('quad', 'gunmetal')}),
     ('exhaust_center', 'exhaust', 'Center-exit', 1300, S(0, 3, 6), lambda: {'Exhaust': exhaust('center', 'silver')}),
     ('exhaust_titanium', 'exhaust', 'Titanium race-uitlaat', 1900, S(0, 4, 7), lambda: {'Exhaust': exhaust('titanium', 'titanium')}),
@@ -845,15 +837,11 @@ PARTS = [
     ('roof_vortex', 'roof', 'Vortex-generatoren', 600, S(1, 0, 0), lambda: {'Roof': vortex_generators()}),
     ('roof_sharkfin', 'roof', 'Shark fin-antenne', 200, S(0, 0, 0), lambda: {'Roof': shark_fin()}),
     # spiegels
-    ('mirrors_carbon', 'mirrors', 'Spiegelkappen · carbon', 480, S(0, 1, 1), lambda: {'Mirrors': mirror_caps('carbon')}),
-    ('mirrors_chrome', 'mirrors', 'Spiegelkappen · chroom', 420, S(0, 0, 0), lambda: {'Mirrors': mirror_caps('chrome')}),
-    ('mirrors_black', 'mirrors', 'Spiegelkappen · hoogglans zwart', 300, S(0, 0, 0), lambda: {'Mirrors': mirror_caps('black')}),
+    ('mirrors_carbon', 'mirrors', 'Spiegelkappen', 480, S(0, 1, 1), lambda: {'Mirrors': mirror_caps('carbon')}),
     # striping
-    ('decal_stripes_white', 'decal', 'Racestrepen · wit', 350, S(), lambda: {'Decal': stripes('white', 3.5, 9.5)}),
-    ('decal_stripes_black', 'decal', 'Racestrepen · zwart', 350, S(), lambda: {'Decal': stripes('black', 3.5, 9.5)}),
-    ('decal_center_red', 'decal', 'Middenstreep · rood', 300, S(), lambda: {'Decal': stripes('red', 0, 5.0)}),
-    ('decal_side_white', 'decal', 'Zijbelijning · wit', 280, S(), lambda: {'Decal': side_band('white')}),
-    ('decal_side_gold', 'decal', 'Zijbelijning · goud', 380, S(), lambda: {'Decal': side_band('gold')}),
+    ('decal_stripes_white', 'decal', 'Racestrepen', 350, S(), lambda: {'Decal': stripes('white', 3.5, 9.5)}),
+    ('decal_center_red', 'decal', 'Middenstreep', 300, S(), lambda: {'Decal': stripes('red', 0, 5.0)}),
+    ('decal_side_white', 'decal', 'Zijbelijning', 280, S(), lambda: {'Decal': side_band('white')}),
     ('decal_checker_hood', 'decal', 'Dambord-motorkap', 450, S(), lambda: {'Decal': checker_hood()}),
     ('decal_twotone', 'decal', 'Tweekleur (onderkant)', 650, S(), lambda: {'Decal': two_tone()}),
     ('decal_roundel', 'decal', 'Startnummer-rondjes', 250, S(), lambda: {'Decal': door_roundel()}),
@@ -866,6 +854,15 @@ PARTS = [
     ('tint_dark', 'tint', 'Ruittint · donker', 300, S(), lambda: {'SF_tint_050607_0.96': []}),
     ('tint_blue', 'tint', 'Ruittint · blauw', 350, S(), lambda: {'SF_tint_0E2A55_0.82': []}),
 ]
+
+
+def box_uv(m, tile=0.008):
+    """box-projectie: per vertex de 2 assen loodrecht op de dominante normaalrichting (1 UV = 8 mm).
+    Nodig voor de glitter-afwerking in Unity (textuur met schilfers)."""
+    n = np.abs(m.vertex_normals)
+    v = m.vertices / tile
+    ax = n.argmax(axis=1)
+    return np.where(ax[:, None] == 0, v[:, [2, 1]], np.where(ax[:, None] == 1, v[:, [0, 2]], v[:, [0, 1]]))
 
 
 def export(key, groups):
@@ -885,7 +882,7 @@ def export(key, groups):
             m.vertices = m.vertices * MM
             # harde randen scherp, gebogen vlakken glad (anders rekent Unity rare schaduwen uit)
             m = trimesh.graph.smooth_shade(m, angle=math.radians(35))
-            m.visual = trimesh.visual.TextureVisuals(material=MAT[mk])
+            m.visual = trimesh.visual.TextureVisuals(uv=box_uv(m), material=MAT[mk])
             sc.add_geometry(m, geom_name=f'{name}_{mk}', node_name=f'{name}_{mk}')
     sc.export(os.path.join(OUT, f'{key}.glb'), include_normals=True)
     return sum(len(g.faces) for g in sc.geometry.values())
@@ -898,7 +895,11 @@ if __name__ == '__main__':
         if only and key not in only:
             continue
         tris = export(key, build())
-        catalog[key] = {'slot': slot, 'name': name, 'price': price, 'compatibleModelIds': ['car_porsche'],
+        # gemaakt op de 911; op de andere auto's past CarRig ze aan (fitParts). Striping volgt de carrosserie → enkel de 911.
+        cars = ['car_porsche'] if slot == 'decal' else ['car_porsche', 'car_sprinter', 'car_camaro', 'car_boxster', 'car_exorcist']
+        if slot == 'roof':
+            cars.remove('car_boxster')   # cabrio: geen dak
+        catalog[key] = {'slot': slot, 'name': name, 'price': price, 'compatibleModelIds': cars,
                         'statModifiers': stats, 'assetKey': key}
         print(f'{key:26s} {tris:7d} driehoeken')
     if not only:

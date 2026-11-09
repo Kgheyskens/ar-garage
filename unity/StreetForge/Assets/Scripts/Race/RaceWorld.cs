@@ -82,6 +82,15 @@ public class RaceWorld : MonoBehaviour
     RaceAudio sound;
     readonly GhostCar ghost = new();
     int[] ghostData;
+
+    // ---- PvP: tegenstanders (zie OpponentCar) en het doorsturen van je eigen posities
+    readonly Dictionary<string, OpponentCar> opponents = new();
+    readonly Dictionary<string, JObject> opponentConfigs = new();
+    bool pvp;
+    int mySlot;          // startplaats: 0 = pole, 1 = ernaast/erachter (PvP: host 0, gast 1)
+    float pvpTimer;
+    int pvpSent;
+    int? ghostLapLength;
     Color ghostTint = new(0.45f, 0.8f, 1f);
     float lastSlip;
     float ghostClock;   // tijd sinds GO, loopt na de finish verder zodat de ghost ook uitrijdt
@@ -115,11 +124,26 @@ public class RaceWorld : MonoBehaviour
             case Msg.Steer:
                 input = new Vector2(p["x"]?.Value<float>() ?? 0, p["y"]?.Value<float>() ?? 0);
                 break;
+            case Msg.LoadOpponent:
+                pvp = true;
+                mySlot = p["mySlot"]?.Value<int>() ?? mySlot;
+                opponentConfigs[(string)p["uid"]] = p;
+                if (phase != Phase.Off) SpawnOpponent(p);
+                break;
+            case Msg.OpponentSamples:
+                if (opponents.TryGetValue((string)p["uid"] ?? "", out var opp))
+                    opp.Add((p["samples"] as JArray)?.ToObject<int[]>());
+                break;
+            case Msg.ClearOpponents:
+                pvp = false;
+                mySlot = 0;
+                opponentConfigs.Clear();
+                ClearOpponents();
+                break;
             case Msg.LoadGhost:
                 ghostData = (p["samples"] as JArray)?.ToObject<int[]>();
                 // opgenomen op een circuit met een andere lengte? Dan klopt het pad niet meer
-                var gl = p["lapLength"]?.Value<int>();
-                if (gl.HasValue && gl.Value != Mathf.RoundToInt(lapLength)) ghostData = null;
+                ghostLapLength = p["lapLength"]?.Value<int>();
                 if (ColorUtility.TryParseHtmlString((string)p["colorHex"] ?? "", out var gc)) ghostTint = gc;
                 if (phase != Phase.Off) LoadGhost();
                 break;
@@ -171,18 +195,21 @@ public class RaceWorld : MonoBehaviour
             Debug.LogWarning("[RaceWorld] geen actief circuit (eerst loadConfiguration)");
             return;
         }
-        var id = poster.Track.TrackId;
+        // extra circuit gekozen in de app (layoutId)? Anders het circuit van de gescande poster
+        var layout = !string.IsNullOrEmpty(poster.Config.layoutId) ? TrackLayout.FromResources(poster.Config.layoutId, this) : null;
+        layout ??= TrackLayout.FromPoster(poster.Track, this);
+        var id = layout.Id;
         foreach (var kv in built) kv.Value.gameObject.SetActive(kv.Key == id);
         if (!built.TryGetValue(id, out live))
         {
             float t0 = Time.realtimeSinceStartup;
-            live = LiveTrack.Build(root, poster.Track, this);
+            live = LiveTrack.Build(root, layout, this);
             built[id] = live;
             Debug.Log($"[RaceWorld] circuit '{id}' gebouwd in {(Time.realtimeSinceStartup - t0) * 1000:0} ms, {live.Path.Count} punten, {live.Path.Length:0} m");
         }
 
         SpawnCar();
-        ResetToGrid(0);
+        ResetToGrid(mySlot);
 
         // AR-camera uit, eigen camera aan
         if (arCamera == null)
@@ -196,6 +223,7 @@ public class RaceWorld : MonoBehaviour
         chaseCam.target = car;
         chaseCam.StartIntro(2.4f);
         LoadGhost();
+        foreach (var cfg in opponentConfigs.Values) SpawnOpponent(cfg);
         if (sound != null) sound.engineOn = true;
 
         savedFog = RenderSettings.fog;
@@ -218,7 +246,7 @@ public class RaceWorld : MonoBehaviour
 
         // het parcours van de poster (genormaliseerd) voor de minimap in Flutter
         var pts = new List<float[]>();
-        foreach (var uv in poster.Track.PosterUV) pts.Add(new[] { Round(uv.x), Round(uv.y) });
+        foreach (var uv in layout.UV) pts.Add(new[] { Round(uv.x), Round(uv.y) });
         FlutterBridge.Send(Msg.LiveReady, new { trackId = id, points = pts });
     }
 
@@ -240,6 +268,7 @@ public class RaceWorld : MonoBehaviour
         if (car != null) Destroy(car.gameObject);
         car = null;
         ghost.Clear();
+        ClearOpponents();
         if (sound != null) sound.engineOn = false;
         if (chaseCam != null) chaseCam.gameObject.SetActive(false);
         if (arCamera != null) arCamera.enabled = true;
@@ -310,10 +339,35 @@ public class RaceWorld : MonoBehaviour
         live.SetLights(0);
     }
 
+    void SpawnOpponent(JObject cfg)
+    {
+        var uid = (string)cfg["uid"];
+        if (string.IsNullOrEmpty(uid) || live == null) return;
+        if (opponents.TryGetValue(uid, out var old)) old.Destroy();
+        var prefab = catalog != null ? catalog.Car((string)cfg["carAssetKey"]) : null;
+        var go = prefab != null ? Instantiate(prefab, live.transform, false)
+                                : PlaceholderCar.Create(live.transform, new Color(1f, 0.6f, 0.1f));
+        go.name = $"Opponent_{(string)cfg["name"]}";
+        RaceController.ScaleToLength(go, carLength);
+        foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
+        var rig = go.GetComponent<CarRig>();
+        // de build van de tegenstander: kleur, onderdelen, onderdeelkleuren
+        if (rig != null) rig.LoadConfig((string)cfg["colorHex"], (string)cfg["colorFinish"], cfg["parts"] as JObject, cfg["partColors"] as JObject, catalog);
+        opponents[uid] = new OpponentCar(uid, (string)cfg["name"], go.transform);
+    }
+
+    void ClearOpponents()
+    {
+        foreach (var o in opponents.Values) o.Destroy();
+        opponents.Clear();
+    }
+
     void LoadGhost()
     {
         ghost.Clear();
         if (ghostData == null || ghostData.Length < 8 || live == null) return;
+        // opgenomen op een circuit met een andere lengte? Dan klopt het pad niet meer
+        if (ghostLapLength.HasValue && ghostLapLength.Value != Mathf.RoundToInt(live.Layout.LapLength)) return;
         var prefab = catalog != null ? catalog.Car(poster.Config.carKey) : null;
         ghost.Load(ghostData, prefab, live.transform, carLength, ghostTint);
     }
@@ -327,8 +381,9 @@ public class RaceWorld : MonoBehaviour
         if (countdown != null) StopCoroutine(countdown);
         lapsTotal = Mathf.Max(1, laps);
         bool fromFinish = phase == Phase.Finished || phase == Phase.Racing;
-        ResetToGrid(0);
+        ResetToGrid(mySlot);
         if (fromFinish && chaseCam != null) chaseCam.SnapToTarget();
+        foreach (var o in opponents.Values) o.Reset();   // nieuwe race: oude posities weg
         countdown = StartCoroutine(Countdown());
     }
 
@@ -344,10 +399,13 @@ public class RaceWorld : MonoBehaviour
             FlutterBridge.Send(Msg.RaceCountdown, new { lights = k, go = false });
             yield return new WaitForSeconds(0.8f);
         }
-        yield return new WaitForSeconds(Random.Range(0.3f, 1.2f));
+        // PvP: vaste wachttijd, anders gaan de lichten op beide gsm's op een ander moment uit
+        yield return new WaitForSeconds(pvp ? 0.7f : Random.Range(0.3f, 1.2f));
         live.SetLights(0);
         if (sound != null) sound.Beep(true);
         ghost.StartRecording();
+        pvpSent = 0;
+        pvpTimer = 0;
         FlutterBridge.Send(Msg.RaceCountdown, new { lights = 0, go = true });
         lapsDone = 0;
         raceTime = 0;
@@ -372,10 +430,13 @@ public class RaceWorld : MonoBehaviour
             ghost.Record(raceTime, car.localPosition, heading);
             UpdateProgress();
             ghost.Play(ghostClock);
+            SendPvp(dt);
+            foreach (var o in opponents.Values) o.Play(ghostClock);
         }
         else if (phase == Phase.Countdown || phase == Phase.Grid || phase == Phase.Intro)
         {
             ghost.Play(0);
+            foreach (var o in opponents.Values) o.Play(0);
         }
         else if (phase == Phase.Finished)
         {
@@ -384,6 +445,8 @@ public class RaceWorld : MonoBehaviour
             Drive(dt, Vector2.zero);
             ghostClock += dt;
             ghost.Play(ghostClock);
+            SendPvp(dt);
+            foreach (var o in opponents.Values) o.Play(ghostClock);
         }
 
         wheels?.Spin(speed, dt);
@@ -409,8 +472,41 @@ public class RaceWorld : MonoBehaviour
                 v = Round(lp.z / live.Scale),
                 gu = ghost.PosterPos(live.Scale)?.x,
                 gv = ghost.PosterPos(live.Scale)?.y,
+                // PvP: tegenstanders op de minimap [uid, u, v]
+                opp = OpponentDots(),
             });
         }
+    }
+
+    List<object[]> OpponentDots()
+    {
+        if (opponents.Count == 0) return null;
+        var l = new List<object[]>();
+        foreach (var o in opponents.Values)
+        {
+            var pp = o.PosterPos(live.Scale);
+            if (pp.HasValue) l.Add(new object[] { o.Uid, Round(pp.Value.x), Round(pp.Value.y) });
+        }
+        return l;
+    }
+
+    /// <summary>PvP: elke 0,25 s de nieuwe samples + je voortgang naar Flutter (die zet ze in Firestore).</summary>
+    void SendPvp(float dt)
+    {
+        if (!pvp) return;
+        pvpTimer -= dt;
+        if (pvpTimer > 0) return;
+        pvpTimer = 0.25f;
+        int count = ghost.RecordedSamples;
+        if (count <= pvpSent && phase != Phase.Finished) return;
+        var samples = ghost.Slice(Mathf.Min(pvpSent, count));
+        pvpSent = count;
+        FlutterBridge.Send(Msg.PvpSamples, new
+        {
+            samples,
+            progress = Round(progress / (float)live.Path.Count),   // 1,5 = halfweg ronde 2
+            lap = lapsDone,
+        });
     }
 
     void Drive(float dt, Vector2 inp)
@@ -508,7 +604,7 @@ public class RaceWorld : MonoBehaviour
                 {
                     totalMs = Mathf.RoundToInt(raceTime * 1000),
                     laps = lapsTotal,
-                    lapLength = Mathf.RoundToInt(lapLength),
+                    lapLength = Mathf.RoundToInt(live.Layout.LapLength),
                     samples = ghost.TakeRecording(),
                 });
             }

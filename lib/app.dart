@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'screens/ar_garage_screen.dart';
 import 'screens/ar_race_screen.dart';
 import 'screens/catalog_screen.dart';
+import 'screens/challenges_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/configuration_detail_screen.dart';
 import 'screens/garage_screen.dart';
@@ -58,8 +59,10 @@ class _ArGarageAppState extends State<ArGarageApp> {
         builder: (_, s) => ArRaceScreen(
           trackId: s.pathParameters['trackId']!,
           configurationId: s.uri.queryParameters['config'],
+          pvpCode: s.uri.queryParameters['pvp'],
         ),
       ),
+      GoRoute(path: '/challenges', builder: (_, _) => const ChallengesScreen()),
       GoRoute(path: '/leaderboard/:trackId', builder: (_, s) => LeaderboardScreen(trackId: s.pathParameters['trackId']!)),
     ],
   );

@@ -15,6 +15,14 @@ MonoBehaviour:
   cars:
   - assetKey: car_porsche
     prefab: {fileID: 1585140462444796863, guid: 8deabba35431e7a4081f0883def1c073, type: 3}
+  - assetKey: car_boxster
+    prefab: {fileID: 5007139379076861900, guid: d257b1f6a4d577040a4ed97b37184454, type: 3}
+  - assetKey: car_camaro
+    prefab: {fileID: 8058975233512805053, guid: 8523f8c30723cf54486c1b86a0bb7aca, type: 3}
+  - assetKey: car_exorcist
+    prefab: {fileID: 8225785278271313749, guid: 500b5e2b24f9a72489160328f641f1ac, type: 3}
+  - assetKey: car_sprinter
+    prefab: {fileID: 5703022599932699776, guid: c3bd26a956d917d4ab4555820c4a9756, type: 3}
   parts:
   - assetKey: decal_center_red
     prefab: {fileID: -2311240168728584424, guid: 8bc10bab65673aa4ea5994848f2523c5, type: 3}
@@ -22,18 +30,12 @@ MonoBehaviour:
     prefab: {fileID: 2107409826236812522, guid: 40fcba7e6e516014d9b2ab8936fbf96e, type: 3}
   - assetKey: decal_roundel
     prefab: {fileID: 2107409826236812522, guid: 728d92dadb1045741afc8ba6ef37ab15, type: 3}
-  - assetKey: decal_side_gold
-    prefab: {fileID: -8960488726820846599, guid: 4e06ec909acb3b3449c72a073061f575, type: 3}
   - assetKey: decal_side_white
     prefab: {fileID: 7687720490200236060, guid: 10a8739f3a13de245889683f778454fc, type: 3}
-  - assetKey: decal_stripes_black
-    prefab: {fileID: 5838762493551008930, guid: e4d9119858b40a146a48ca5f0815a38f, type: 3}
   - assetKey: decal_stripes_white
     prefab: {fileID: 7687720490200236060, guid: 4dadd5ec3d7da674b847e03b126bb440, type: 3}
   - assetKey: decal_twotone
     prefab: {fileID: 5838762493551008930, guid: c04c79ce007ca2946b9fd95a0cf06cb5, type: 3}
-  - assetKey: diffuser_gloss
-    prefab: {fileID: -4000423093848195508, guid: c7087b0e95980eb4385107ff57ee8710, type: 3}
   - assetKey: diffuser_race
     prefab: {fileID: 7198823796170051827, guid: 9f90b4db7f8f79f4eb4a680b0cd13d67, type: 3}
   - assetKey: diffuser_rainlight
@@ -52,18 +54,12 @@ MonoBehaviour:
     prefab: {fileID: 7100102455099980231, guid: e22a837738a01ec498c27c09343abef6, type: 3}
   - assetKey: front_lip_carbon
     prefab: {fileID: 7100102455099980231, guid: b4e845119a1bb3c4781afb6a210f8991, type: 3}
-  - assetKey: front_lip_paint
-    prefab: {fileID: 7644280605456508895, guid: f0411ce140ec0a844957d59fd0e1faaa, type: 3}
   - assetKey: front_splitter_race
     prefab: {fileID: 2107409826236812522, guid: 77703089dfe74634592667836d2284ab, type: 3}
   - assetKey: front_towhook
     prefab: {fileID: 2107409826236812522, guid: 0af0555b02a0b7044bafb00cf36d3fec, type: 3}
-  - assetKey: mirrors_black
-    prefab: {fileID: -1772675745566320018, guid: e8c26d8cd85c53b43a261c26f6d7eead, type: 3}
   - assetKey: mirrors_carbon
     prefab: {fileID: 135134794869881044, guid: d589678618bfbe84b8d80ff69cdbe3f8, type: 3}
-  - assetKey: mirrors_chrome
-    prefab: {fileID: 8069858335126751566, guid: 9c32cdfc7702fc6469ba9e932efa6340, type: 3}
   - assetKey: roof_box
     prefab: {fileID: 2107409826236812522, guid: a96b5e31fe8745145a3be206af51eed0, type: 3}
   - assetKey: roof_lightbar
@@ -78,14 +74,8 @@ MonoBehaviour:
     prefab: {fileID: 7196780272694546475, guid: 92d7c3c94c8b79b46b0f141ea60de418, type: 3}
   - assetKey: skirts_carbon
     prefab: {fileID: 323448317092228616, guid: 065ad42f30a587a4a8fe0fd1ca7d7e20, type: 3}
-  - assetKey: skirts_paint
-    prefab: {fileID: 1384080367485039591, guid: 0202b60e0bb8e744db99ccda0e4f813d, type: 3}
   - assetKey: skirts_race
     prefab: {fileID: 323448317092228616, guid: a46b23e7094d6424dab5e3b1b44a3dff, type: 3}
-  - assetKey: spoiler_ducktail
-    prefab: {fileID: 2107409826236812522, guid: fad79fe159e39f94ba56ff496944141f, type: 3}
-  - assetKey: spoiler_ducktail_carbon
-    prefab: {fileID: 2107409826236812522, guid: 3a1c4cf164818824cbc039bdf7f21c32, type: 3}
   - assetKey: spoiler_gtwing
     prefab: {fileID: 2107409826236812522, guid: 072ad38edfa35ef4b8e1cf94cad6cda5, type: 3}
   - assetKey: spoiler_lip
@@ -96,8 +86,6 @@ MonoBehaviour:
     prefab: {fileID: 2107409826236812522, guid: 720fdb5a939cb1f43bd5b3b72f8d7baf, type: 3}
   - assetKey: spoiler_timeattack
     prefab: {fileID: 2107409826236812522, guid: bae3e20666f7ead4db80da7e9f4c6b9d, type: 3}
-  - assetKey: spoiler_whaletail
-    prefab: {fileID: 2107409826236812522, guid: c8c44b85bad04a244bb865b398f31afe, type: 3}
   - assetKey: stance_lifted
     prefab: {fileID: 7218698676197168152, guid: 2619614000f3a9b4c877c3335c5e3145, type: 3}
   - assetKey: stance_lowered
@@ -120,8 +108,6 @@ MonoBehaviour:
     prefab: {fileID: 2107409826236812522, guid: 30acec478b2684b4ba4cab48ea3460e9, type: 3}
   - assetKey: wheels_mesh_gold
     prefab: {fileID: 2107409826236812522, guid: 50836811367c50b45b08e362d2e46de4, type: 3}
-  - assetKey: wheels_mesh_silver
-    prefab: {fileID: 2107409826236812522, guid: b44d14996e013384591c00f241b398f5, type: 3}
   - assetKey: wheels_mono7_bronze
     prefab: {fileID: 2107409826236812522, guid: d97ef33755f9eb94a9c2ef5d2e1f8672, type: 3}
   - assetKey: wheels_multi10_silver
@@ -130,8 +116,6 @@ MonoBehaviour:
     prefab: {fileID: 2107409826236812522, guid: 3e6260a373cc1644381b5450c3f5e42d, type: 3}
   - assetKey: wheels_split5_gunmetal
     prefab: {fileID: 2107409826236812522, guid: e5c2abcf3b878a440abc230f37d49fb0, type: 3}
-  - assetKey: wheels_sport5_black
-    prefab: {fileID: 2107409826236812522, guid: 289fad93b1fa44143a6768f6b72da4c1, type: 3}
   - assetKey: wheels_sport5_silver
     prefab: {fileID: 2107409826236812522, guid: 3d5a89bf70dccc64daca98af3cda0789, type: 3}
   - assetKey: wheels_y6_silver

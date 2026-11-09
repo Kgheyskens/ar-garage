@@ -20,26 +20,136 @@ const kSlotLabels = {
   'tint': 'Ruiten',
 };
 
+/// PvP: één speler in een race-lobby (zie PvpRepository en CONTRACT.md).
+class PvpPlayer {
+  final String uid, name;
+  final int slot; // startplaats (0 = host)
+  final bool live; // staat op de grid, klaar om te starten
+  final int? finishedMs; // totale racetijd, null = nog bezig
+  final Map<String, dynamic> car; // carAssetKey, colorHex, colorFinish, parts, partColors (voor Unity)
+
+  const PvpPlayer({required this.uid, required this.name, required this.slot, required this.live, this.finishedMs, this.car = const {}});
+
+  factory PvpPlayer.fromMap(String uid, Map<String, dynamic> m) => PvpPlayer(
+        uid: uid,
+        name: m['name'] ?? '',
+        slot: (m['slot'] as num?)?.toInt() ?? 0,
+        live: m['live'] == true,
+        finishedMs: (m['finishedMs'] as num?)?.toInt(),
+        car: Map<String, dynamic>.from(m['car'] ?? const {}),
+      );
+}
+
+class PvpRace {
+  final String code, hostUid, trackId;
+  final String status; // lobby | racing
+  final int round; // telt op bij elke (re)start
+  final List<PvpPlayer> players; // gesorteerd op slot
+
+  const PvpRace({required this.code, required this.hostUid, required this.trackId, required this.status, required this.round, required this.players});
+
+  factory PvpRace.fromDoc(Doc d) {
+    final m = d.data()!;
+    final players = [
+      for (final e in Map<String, dynamic>.from(m['players'] ?? const {}).entries)
+        PvpPlayer.fromMap(e.key, Map<String, dynamic>.from(e.value as Map)),
+    ]..sort((a, b) => a.slot.compareTo(b.slot));
+    return PvpRace(
+      code: d.id,
+      hostUid: m['hostUid'] ?? '',
+      trackId: m['trackId'] ?? '',
+      status: m['status'] ?? 'lobby',
+      round: (m['round'] as num?)?.toInt() ?? 0,
+      players: players,
+    );
+  }
+
+  PvpPlayer? player(String uid) => players.where((p) => p.uid == uid).firstOrNull;
+  bool get allLive => players.length >= 2 && players.every((p) => p.live);
+}
+
+/// Uitdaging: met een bepaalde auto een circuit rijden onder een doeltijd (totale racetijd).
+/// De doeltijden komen uit tools/race/challenges.py (simulator × 1,4, dus haalbaar).
+class Challenge {
+  final String id, title, description, carId, trackId;
+  final int laps, targetMs, reward, order;
+
+  const Challenge({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.carId,
+    required this.trackId,
+    required this.laps,
+    required this.targetMs,
+    required this.reward,
+    this.order = 0,
+  });
+
+  factory Challenge.fromDoc(Doc d) {
+    final m = d.data()!;
+    return Challenge(
+      id: d.id,
+      title: m['title'] ?? '',
+      description: m['description'] ?? '',
+      carId: m['carId'] ?? '',
+      trackId: m['trackId'] ?? '',
+      laps: (m['laps'] as num?)?.toInt() ?? 1,
+      targetMs: (m['targetMs'] as num?)?.toInt() ?? 0,
+      reward: (m['reward'] as num?)?.toInt() ?? 0,
+      order: (m['order'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Bonus voor de winnaar van een PvP-race (bovenop de gewone racebeloning).
+const kPvpWinBonus = 1500;
+
 /// Slots waarvan je de kleur zelf (gratis) kan kiezen. Verlaging en ruiten hebben geen eigen kleur.
 const kColorableSlots = {'wheels', 'spoiler', 'front', 'skirts', 'rear', 'exhaust', 'roof', 'mirrors', 'decal'};
 
 /// Gratis kleuren voor onderdelen (naam, hex). Daarnaast: "Origineel" en "Lak" (= kleur van de auto).
 const kPartPalette = [
   ('Zwart', '#111111'),
-  ('Wit', '#F2F2F2'),
+  ('Grafiet', '#2B2E33'),
+  ('Gunmetal', '#4A4E55'),
   ('Zilver', '#B8BCC2'),
-  ('Gunmetal', '#3A3D42'),
+  ('Wit', '#F2F2F2'),
   ('Rood', '#E10600'),
+  ('Bordeaux', '#6D0F1F'),
   ('Oranje', '#FF6A00'),
   ('Geel', '#FFC300'),
+  ('Limoen', '#9BE000'),
   ('Groen', '#1E8E3E'),
+  ('Petrol', '#0F6B6B'),
   ('Lichtblauw', '#2E9BFF'),
   ('Blauw', '#1F3A93'),
+  ('Navy', '#101C3D'),
   ('Paars', '#6C2BD9'),
   ('Roze', '#FF4FA3'),
   ('Goud', '#C9A13B'),
+  ('Roségoud', '#C98B76'),
   ('Brons', '#8C5A2E'),
+  ('Koper', '#B5622E'),
 ];
+
+/// Afwerkingen voor een onderdeelkleur (gratis). null = de afwerking van het onderdeel zelf houden.
+/// In partColors: "#RRGGBB|chrome" (zie CONTRACT.md).
+const kPartFinishes = [
+  (null, 'Eigen'),
+  ('gloss', 'Glans'),
+  ('metallic', 'Metallic'),
+  ('matte', 'Mat'),
+  ('chrome', 'Chroom'),
+  ('pearl', 'Parel'),
+  ('glitter', 'Glitter'),
+];
+
+/// "#RRGGBB|finish" → (hex, finish)
+(String, String?) splitPartColor(String value) {
+  final i = value.indexOf('|');
+  return i < 0 ? (value, null) : (value.substring(0, i), value.substring(i + 1));
+}
 
 /// Waarde in partColors die "zelfde kleur als de auto" betekent.
 const kPartColorPaint = 'paint';
@@ -52,8 +162,10 @@ class Wallet {
   final int credits;
   final Set<String> parts; // assetKeys / part-id's
   final Set<String> colors; // color-id's
+  final Set<String> cars; // vrijgekochte carModel-id's
+  final Set<String> challenges; // voltooide uitdagingen
 
-  const Wallet({this.credits = 0, this.parts = const {}, this.colors = const {}});
+  const Wallet({this.credits = 0, this.parts = const {}, this.colors = const {}, this.cars = const {}, this.challenges = const {}});
 
   factory Wallet.fromDoc(Doc d) {
     final m = d.data() ?? const {};
@@ -61,11 +173,14 @@ class Wallet {
       credits: (m['credits'] as num?)?.toInt() ?? 0,
       parts: Set<String>.from(m['ownedParts'] ?? const []),
       colors: Set<String>.from(m['ownedColors'] ?? const []),
+      cars: Set<String>.from(m['ownedCars'] ?? const []),
+      challenges: Set<String>.from(m['completedChallenges'] ?? const []),
     );
   }
 
   bool ownsPart(Part p) => p.price <= 0 || parts.contains(p.id);
   bool ownsColor(CarColor c) => c.extraPrice <= 0 || colors.contains(c.id);
+  bool ownsCar(CarModel c) => c.unlockPrice <= 0 || cars.contains(c.id);
 }
 
 class Stats {
@@ -92,8 +207,10 @@ class Stats {
 
 class CarModel {
   final String id, brand, model, variant, modelTargetName, assetKey, thumbnailUrl;
-  final double basePrice;
-  final Stats baseStats;
+  final double basePrice; // catalogusprijs van de echte auto (enkel info)
+  final Stats baseStats; // eigen basisstats per auto (onderdelen tellen erbij op)
+  final int unlockPrice; // in-game geld om de auto vrij te kopen (0 = gratis, je startauto)
+  final int order; // volgorde in de carrousel
 
   const CarModel({
     required this.id,
@@ -105,6 +222,8 @@ class CarModel {
     required this.thumbnailUrl,
     required this.basePrice,
     required this.baseStats,
+    this.unlockPrice = 0,
+    this.order = 0,
   });
 
   String get displayName => '$brand $model${variant.isEmpty ? '' : ' $variant'}';
@@ -121,6 +240,8 @@ class CarModel {
       thumbnailUrl: m['thumbnailUrl'] ?? '',
       basePrice: _d(m['basePrice']),
       baseStats: Stats.fromMap(m['baseStats']),
+      unlockPrice: (m['unlockPrice'] as num?)?.toInt() ?? 0,
+      order: (m['order'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -178,6 +299,7 @@ class Configuration {
   final String userId, name, carModelId, colorId;
   final Map<String, String> parts; // slot → part assetKey
   final Map<String, String> partColors; // slot → "#RRGGBB" of "paint" (gratis); ontbreekt = originele kleur
+  final String? paintFinish; // afwerking van de lak (gratis): gloss, metallic, matte, chrome, pearl, glitter; null = die van de kleur
   final double totalPrice;
   final Stats stats;
   final bool isFavorite, isPublic;
@@ -192,6 +314,7 @@ class Configuration {
     required this.colorId,
     required this.parts,
     this.partColors = const {},
+    this.paintFinish,
     required this.totalPrice,
     required this.stats,
     this.isFavorite = false,
@@ -210,6 +333,7 @@ class Configuration {
       colorId: m['colorId'] ?? '',
       parts: Map<String, String>.from(m['parts'] ?? const {}),
       partColors: Map<String, String>.from(m['partColors'] ?? const {}),
+      paintFinish: m['paintFinish'] as String?,
       totalPrice: _d(m['totalPrice']),
       stats: Stats.fromMap(m['stats']),
       isFavorite: m['isFavorite'] ?? false,
@@ -228,6 +352,7 @@ class Configuration {
         'colorId': colorId,
         'parts': parts,
         'partColors': partColors,
+        'paintFinish': paintFinish,
         'totalPrice': totalPrice,
         'stats': stats.toMap(),
         'isFavorite': isFavorite,
@@ -235,10 +360,22 @@ class Configuration {
       };
 }
 
+/// Namen van de Image Targets van de geprinte posters.
+const kPosterTargets = {'spa', 'zandvoort', 'monza', 'imola', 'interlagos', 'hungaroring', 'marinabay', 'jeddah', 'monaco'};
+
 class Track {
   final String id, name, imageTargetName, difficulty, thumbnailUrl, country;
   final int laps;
   final double realLengthKm; // lengte van het echte circuit
+  /// Eigen live-instellingen (Unity: Resources/Tracks/<layoutId>.track.json: lengte, wegbreedte, bochtstraal).
+  /// Zonder layoutId gebruikt de live race de standaardwaarden van RaceWorld.
+  final String? layoutId;
+
+  /// Geen eigen poster (imageTargetName leeg): start met eender welke poster.
+  bool get anyPoster => imageTargetName.isEmpty;
+
+  /// Hoort deze gescande poster bij dit circuit?
+  bool matchesPoster(String? target) => anyPoster ? kPosterTargets.contains(target) : target == imageTargetName;
 
   const Track({
     required this.id,
@@ -249,6 +386,7 @@ class Track {
     required this.laps,
     this.country = '',
     this.realLengthKm = 0,
+    this.layoutId,
   });
 
   factory Track.fromDoc(Doc d) {
@@ -262,6 +400,7 @@ class Track {
       laps: (m['laps'] as num?)?.toInt() ?? 3,
       country: m['country'] ?? '',
       realLengthKm: _d(m['realLengthKm']),
+      layoutId: m['layoutId'] as String?,
     );
   }
 }

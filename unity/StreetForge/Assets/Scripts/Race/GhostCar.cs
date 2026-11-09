@@ -35,6 +35,12 @@ public class GhostCar
 
     public int[] TakeRecording() => recording.ToArray();
 
+    /// <summary>Aantal opgenomen samples tot nu toe (PvP: wat er nog niet verstuurd is).</summary>
+    public int RecordedSamples => recording.Count / 4;
+
+    /// <summary>Samples vanaf index 'from' (PvP: elke 0,25 s de nieuwe naar de tegenstander).</summary>
+    public int[] Slice(int from) => recording.GetRange(from * 4, recording.Count - from * 4).ToArray();
+
     // ---- afspelen
     int[] samples;
     Transform car;

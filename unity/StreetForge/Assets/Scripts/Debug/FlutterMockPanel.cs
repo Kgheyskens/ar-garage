@@ -47,6 +47,8 @@ public class FlutterMockPanel : MonoBehaviour
             GUILayout.BeginHorizontal();
             GUILayout.Label("kleur spoiler/velgen:");
             if (GUILayout.Button("rood")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":\"#E10600\"}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":\"#E10600\"}"); }
+            if (GUILayout.Button("goud chroom")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":\"#C9A13B|chrome\"}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":\"#C9A13B|chrome\"}"); }
+            if (GUILayout.Button("roze glitter")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":\"#FF4FA3|glitter\"}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":\"#FF4FA3|glitter\"}"); }
             if (GUILayout.Button("lak")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":\"paint\"}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":\"paint\"}"); }
             if (GUILayout.Button("origineel")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":null}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":null}"); }
             GUILayout.EndHorizontal();

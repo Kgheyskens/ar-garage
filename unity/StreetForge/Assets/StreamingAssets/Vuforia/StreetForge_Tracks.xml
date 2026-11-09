@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <QCARConfig>
   <Tracking>
+    <ImageTarget name="jeddah" size="0.277000 0.190001" />
+    <ImageTarget name="interlagos" size="0.277000 0.190001" />
+    <ImageTarget name="imola" size="0.277000 0.190001" />
+    <ImageTarget name="hungaroring" size="0.277000 0.190001" />
+    <ImageTarget name="marinabay" size="0.277000 0.190001" />
+    <ImageTarget name="monaco" size="0.277000 0.190001" />
     <ImageTarget name="monza" size="0.277000 0.190001" />
     <ImageTarget name="zandvoort" size="0.277000 0.190001" />
     <ImageTarget name="spa" size="0.277000 0.190001" />

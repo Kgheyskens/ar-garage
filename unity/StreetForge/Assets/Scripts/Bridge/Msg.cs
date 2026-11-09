@@ -28,4 +28,9 @@ public static class Msg
     public const string GhostRecorded = "ghostRecorded";
     public const string RaceCountdown = "raceCountdown";
     public const string RaceTelemetry = "raceTelemetry";
+    // PvP
+    public const string LoadOpponent = "loadOpponent";        // Flutter → Unity
+    public const string OpponentSamples = "opponentSamples";  // Flutter → Unity
+    public const string ClearOpponents = "clearOpponents";    // Flutter → Unity
+    public const string PvpSamples = "pvpSamples";            // Unity → Flutter
 }

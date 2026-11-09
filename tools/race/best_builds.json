@@ -1,0 +1,105 @@
+{
+ "car_porsche": {
+  "stats": [
+   100,
+   84,
+   87
+  ],
+  "time": 518.4,
+  "base": 549.5,
+  "parts": {
+   "exhaust": "exhaust_titanium",
+   "front": "front_splitter_race",
+   "mirrors": "mirrors_carbon",
+   "rear": "diffuser_race",
+   "roof": "roof_scoop",
+   "skirts": "skirts_carbon",
+   "spoiler": "spoiler_popup",
+   "stance": "stance_track",
+   "wheels": "wheels_aero_carbon"
+  },
+  "price": 13580
+ },
+ "car_sprinter": {
+  "stats": [
+   77,
+   52,
+   45
+  ],
+  "time": 570.2,
+  "base": 610.9,
+  "parts": {
+   "exhaust": "exhaust_titanium",
+   "front": "front_splitter_race",
+   "mirrors": "mirrors_carbon",
+   "rear": "diffuser_race",
+   "roof": "roof_scoop",
+   "skirts": "skirts_race",
+   "spoiler": "spoiler_swanneck",
+   "stance": "stance_track",
+   "wheels": "wheels_aero_carbon"
+  },
+  "price": 15780
+ },
+ "car_camaro": {
+  "stats": [
+   97,
+   82,
+   83
+  ],
+  "time": 522.5,
+  "base": 556.3,
+  "parts": {
+   "exhaust": "exhaust_titanium",
+   "front": "front_splitter_race",
+   "mirrors": "mirrors_carbon",
+   "rear": "diffuser_race",
+   "roof": "roof_scoop",
+   "skirts": "skirts_race",
+   "spoiler": "spoiler_swanneck",
+   "stance": "stance_track",
+   "wheels": "wheels_aero_carbon"
+  },
+  "price": 15780
+ },
+ "car_boxster": {
+  "stats": [
+   100,
+   79,
+   78
+  ],
+  "time": 525.0,
+  "base": 552.2,
+  "parts": {
+   "exhaust": "exhaust_titanium",
+   "front": "front_lip_carbon",
+   "mirrors": "mirrors_carbon",
+   "rear": "diffuser_street",
+   "skirts": "skirts_carbon",
+   "spoiler": "spoiler_popup",
+   "stance": "stance_track",
+   "wheels": "wheels_aero_carbon"
+  },
+  "price": 10880
+ },
+ "car_exorcist": {
+  "stats": [
+   100,
+   100,
+   100
+  ],
+  "time": 504.5,
+  "base": 528.5,
+  "parts": {
+   "exhaust": "exhaust_dual_chrome",
+   "front": "front_splitter_race",
+   "rear": "diffuser_race",
+   "roof": "roof_scoop",
+   "skirts": "skirts_race",
+   "spoiler": "spoiler_gtwing",
+   "stance": "stance_track",
+   "wheels": "wheels_fan_white"
+  },
+  "price": 11800
+ }
+}

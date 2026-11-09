@@ -58,6 +58,29 @@ public class RaceAudio : MonoBehaviour
             Debug.LogWarning("[RaceAudio] geen motorgeluiden gevonden in Assets/Resources/Audio");
     }
 
+    // BELANGRIJK: RaceWorld maakt dit component op de LiveCamera en zet dat object daarna uit tot je live gaat.
+    // Een AudioSource stopt als zijn object uitgaat en start NIET vanzelf opnieuw (playOnAwake = false),
+    // dus elke keer dat we weer aan gaan: alle loops opnieuw starten. (Piepjes werkten wel: PlayOneShot.)
+    void OnEnable()
+    {
+        if (on == null) return;
+        foreach (var src in AllLoops())
+            if (src != null && src.clip != null && !src.isPlaying)
+            {
+                src.time = Random.Range(0f, src.clip.length);
+                src.Play();
+            }
+    }
+
+    IEnumerable<AudioSource> AllLoops()
+    {
+        foreach (var s in on) yield return s;
+        foreach (var s in off) yield return s;
+        yield return squeal;
+        yield return rumbleSrc;
+        yield return wind;
+    }
+
     AudioSource Loop(string path)
     {
         var src = gameObject.AddComponent<AudioSource>();

@@ -83,7 +83,9 @@ public class GarageController : MonoBehaviour
         current = null;
 
         var prefab = catalog.Car(carKey);
-        var ct = Array.Find(carTargets, c => c.carAssetKey == carKey);
+        // Je scant altijd je geprinte Porsche; een ander model uit de catalogus komt op dezelfde print.
+        // (De prefabs van andere auto's zijn al op printformaat gezet: StreetForge ▸ Auto's in catalogus zetten.)
+        var ct = Array.Find(carTargets, c => c.carAssetKey == carKey) ?? (carTargets.Length > 0 ? carTargets[0] : null);
         if (prefab == null || ct == null)
         {
             Debug.LogWarning($"[Garage] geen prefab of target voor '{carKey}'");

@@ -3,12 +3,13 @@ import 'package:go_router/go_router.dart';
 
 /// Gedeelde scaffold met de hoofdnavigatie.
 class AppScaffold extends StatelessWidget {
-  const AppScaffold({super.key, required this.index, required this.title, required this.body, this.fab});
+  const AppScaffold({super.key, required this.index, required this.title, required this.body, this.fab, this.actions = const []});
 
   final int index;
   final String title;
   final Widget body;
   final Widget? fab;
+  final List<Widget> actions;
 
   static const _routes = ['/', '/catalog', '/tracks', '/community'];
 
@@ -17,7 +18,7 @@ class AppScaffold extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        actions: [IconButton(icon: const Icon(Icons.person_outline), onPressed: () => context.push('/profile'))],
+        actions: [...actions, IconButton(icon: const Icon(Icons.person_outline), onPressed: () => context.push('/profile'))],
       ),
       body: body,
       floatingActionButton: fab,

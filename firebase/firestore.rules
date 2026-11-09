@@ -10,6 +10,7 @@ service cloud.firestore {
     match /parts/{id}     { allow read: if signedIn(); allow write: if false; }
     match /colors/{id}    { allow read: if signedIn(); allow write: if false; }
     match /tracks/{id}    { allow read: if signedIn(); allow write: if false; }
+    match /challenges/{id} { allow read: if signedIn(); allow write: if false; }
 
     // Geld: saldo is een geheel getal ≥ 0 en mag per schrijfactie hoogstens 10.000 stijgen
     // (startbudget of een racebeloning). Uitgeven (kopen) mag altijd, gekochte items blijven van jou.
@@ -41,10 +42,28 @@ service cloud.firestore {
             || request.resource.data.lapLength != resource.data.lapLength);
     }
 
+    // PvP-races (lobby met code). De host beheert de race (status, ronde);
+    // een speler mag enkel zijn eigen plek in 'players' aanpassen (meedoen, klaar, finishtijd, weggaan).
+    match /pvpRaces/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.hostUid == request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.hostUid == request.auth.uid
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+            && request.resource.data.players.diff(resource.data.players).affectedKeys().hasOnly([request.auth.uid])));
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+      // live posities: elke speler schrijft enkel zijn eigen document
+      match /pos/{uid} {
+        allow read: if signedIn();
+        allow write: if isOwner(uid);
+      }
+    }
+
     match /users/{uid} {
       allow read: if signedIn();
       allow create, update: if isOwner(uid) && creditsOk()
-        && keepsOwned('ownedParts') && keepsOwned('ownedColors');
+        && keepsOwned('ownedParts') && keepsOwned('ownedColors') && keepsOwned('ownedCars')
+        && keepsOwned('completedChallenges');
     }
 
     match /configurations/{id} {

@@ -187,7 +187,9 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
   String _colorLabel(String? value) {
     if (value == null) return '';
     if (value == kPartColorPaint) return ' · lakkleur';
-    final name = kPartPalette.where((e) => e.$2 == value).map((e) => e.$1).firstOrNull ?? value;
-    return ' · ${name.toLowerCase()}';
+    final (hex, finish) = splitPartColor(value);
+    final name = kPartPalette.where((e) => e.$2 == hex).map((e) => e.$1).firstOrNull ?? hex;
+    final f = kPartFinishes.where((e) => e.$1 == finish && finish != null).map((e) => ' ${e.$2.toLowerCase()}').firstOrNull ?? '';
+    return ' · ${name.toLowerCase()}$f';
   }
 }

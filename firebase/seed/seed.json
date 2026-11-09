@@ -12,16 +12,86 @@
    },
    "modelTargetName": "MT_car_porsche",
    "assetKey": "car_porsche",
+   "thumbnailUrl": "",
+   "unlockPrice": 0,
+   "order": 0
+  },
+  "car_sprinter": {
+   "brand": "Mercedes-Benz",
+   "model": "Sprinter",
+   "variant": "",
+   "basePrice": 48900,
+   "baseStats": {
+    "grip": 38,
+    "topSpeed": 40,
+    "acceleration": 30
+   },
+   "unlockPrice": 3000,
+   "order": 1,
+   "modelTargetName": "MT_car_porsche",
+   "assetKey": "car_sprinter",
+   "thumbnailUrl": ""
+  },
+  "car_camaro": {
+   "brand": "Chevrolet",
+   "model": "Camaro SS",
+   "variant": "",
+   "basePrice": 52000,
+   "baseStats": {
+    "grip": 58,
+    "topSpeed": 70,
+    "acceleration": 68
+   },
+   "unlockPrice": 8000,
+   "order": 2,
+   "modelTargetName": "MT_car_porsche",
+   "assetKey": "car_camaro",
+   "thumbnailUrl": ""
+  },
+  "car_boxster": {
+   "brand": "Porsche",
+   "model": "Boxster GTS",
+   "variant": "",
+   "basePrice": 92900,
+   "baseStats": {
+    "grip": 78,
+    "topSpeed": 62,
+    "acceleration": 66
+   },
+   "unlockPrice": 15000,
+   "order": 3,
+   "modelTargetName": "MT_car_porsche",
+   "assetKey": "car_boxster",
+   "thumbnailUrl": ""
+  },
+  "car_exorcist": {
+   "brand": "Hennessey",
+   "model": "Exorcist",
+   "variant": "Camaro ZL1",
+   "basePrice": 175000,
+   "baseStats": {
+    "grip": 64,
+    "topSpeed": 94,
+    "acceleration": 92
+   },
+   "unlockPrice": 45000,
+   "order": 4,
+   "modelTargetName": "MT_car_porsche",
+   "assetKey": "car_exorcist",
    "thumbnailUrl": ""
   }
  },
  "parts": {
   "wheels_sport5_silver": {
    "slot": "wheels",
-   "name": "Sport 5-spaaks · zilver",
+   "name": "Sport 5-spaaks",
    "price": 900,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 3,
@@ -30,26 +100,16 @@
    },
    "assetKey": "wheels_sport5_silver"
   },
-  "wheels_sport5_black": {
-   "slot": "wheels",
-   "name": "Sport 5-spaaks · zwart",
-   "price": 950,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 3,
-    "topSpeed": 0,
-    "acceleration": 2
-   },
-   "assetKey": "wheels_sport5_black"
-  },
   "wheels_split5_gunmetal": {
    "slot": "wheels",
-   "name": "Split 5-spaaks · gunmetal",
+   "name": "Split 5-spaaks",
    "price": 1300,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -60,10 +120,14 @@
   },
   "wheels_y6_silver": {
    "slot": "wheels",
-   "name": "Y-spaak · zilver",
+   "name": "Y-spaak",
    "price": 1150,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -74,10 +138,14 @@
   },
   "wheels_mesh_gold": {
    "slot": "wheels",
-   "name": "Kruisspaak · goud",
+   "name": "Kruisspaak",
    "price": 2400,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 6,
@@ -86,26 +154,16 @@
    },
    "assetKey": "wheels_mesh_gold"
   },
-  "wheels_mesh_silver": {
-   "slot": "wheels",
-   "name": "Kruisspaak · zilver",
-   "price": 2100,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 6,
-    "topSpeed": 0,
-    "acceleration": 3
-   },
-   "assetKey": "wheels_mesh_silver"
-  },
   "wheels_multi10_silver": {
    "slot": "wheels",
-   "name": "Multispaak 10 · zilver",
+   "name": "Multispaak 10",
    "price": 1400,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -116,10 +174,14 @@
   },
   "wheels_mono7_bronze": {
    "slot": "wheels",
-   "name": "Monoblock · brons",
+   "name": "Monoblock",
    "price": 2800,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 7,
@@ -130,10 +192,14 @@
   },
   "wheels_fan_white": {
    "slot": "wheels",
-   "name": "Turbo Fan · wit",
+   "name": "Turbo Fan",
    "price": 1900,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 3,
@@ -144,10 +210,14 @@
   },
   "wheels_dish_chrome": {
    "slot": "wheels",
-   "name": "Deep Dish · chroom",
+   "name": "Deep Dish",
    "price": 2600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 5,
@@ -158,10 +228,14 @@
   },
   "wheels_aero_carbon": {
    "slot": "wheels",
-   "name": "Aero disc · carbon",
+   "name": "Aero disc",
    "price": 3400,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -172,10 +246,14 @@
   },
   "wheels_centerlock_black": {
    "slot": "wheels",
-   "name": "Centerlock · satijnzwart",
+   "name": "Centerlock",
    "price": 3100,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 6,
@@ -189,7 +267,11 @@
    "name": "Offroad + noppenbanden",
    "price": 1500,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 10,
@@ -200,10 +282,14 @@
   },
   "spoiler_lip": {
    "slot": "spoiler",
-   "name": "Lip spoiler · carbon",
+   "name": "Lip spoiler",
    "price": 450,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 2,
@@ -212,40 +298,16 @@
    },
    "assetKey": "spoiler_lip"
   },
-  "spoiler_ducktail": {
-   "slot": "spoiler",
-   "name": "Ducktail",
-   "price": 700,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 4,
-    "topSpeed": 0,
-    "acceleration": 0
-   },
-   "assetKey": "spoiler_ducktail"
-  },
-  "spoiler_ducktail_carbon": {
-   "slot": "spoiler",
-   "name": "Ducktail · carbon",
-   "price": 1000,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 4,
-    "topSpeed": 0,
-    "acceleration": 1
-   },
-   "assetKey": "spoiler_ducktail_carbon"
-  },
   "spoiler_popup": {
    "slot": "spoiler",
    "name": "Pop-up spoiler",
    "price": 1100,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 5,
@@ -254,26 +316,16 @@
    },
    "assetKey": "spoiler_popup"
   },
-  "spoiler_whaletail": {
-   "slot": "spoiler",
-   "name": "Whale tail",
-   "price": 1200,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 6,
-    "topSpeed": -1,
-    "acceleration": 0
-   },
-   "assetKey": "spoiler_whaletail"
-  },
   "spoiler_gtwing": {
    "slot": "spoiler",
-   "name": "GT-vleugel · carbon",
+   "name": "GT-vleugel",
    "price": 2200,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 10,
@@ -287,7 +339,11 @@
    "name": "Swan neck-vleugel",
    "price": 2900,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 12,
@@ -301,7 +357,11 @@
    "name": "Time Attack-vleugel",
    "price": 4200,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 16,
@@ -312,10 +372,14 @@
   },
   "front_lip_carbon": {
    "slot": "front",
-   "name": "Frontlip · carbon",
+   "name": "Frontlip",
    "price": 600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 2,
@@ -324,26 +388,16 @@
    },
    "assetKey": "front_lip_carbon"
   },
-  "front_lip_paint": {
-   "slot": "front",
-   "name": "Frontlip · in lakkleur",
-   "price": 500,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 2,
-    "topSpeed": 1,
-    "acceleration": 0
-   },
-   "assetKey": "front_lip_paint"
-  },
   "front_splitter_race": {
    "slot": "front",
    "name": "Race-splitter",
    "price": 1500,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 6,
@@ -357,7 +411,11 @@
    "name": "Frontlip + sleeplus",
    "price": 900,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 2,
@@ -371,7 +429,11 @@
    "name": "Canards",
    "price": 800,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -380,26 +442,16 @@
    },
    "assetKey": "front_canards"
   },
-  "skirts_paint": {
-   "slot": "skirts",
-   "name": "Sideskirts · in lakkleur",
-   "price": 650,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 1,
-    "topSpeed": 1,
-    "acceleration": 0
-   },
-   "assetKey": "skirts_paint"
-  },
   "skirts_carbon": {
    "slot": "skirts",
-   "name": "Sideskirts · carbon",
+   "name": "Sideskirts",
    "price": 1100,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 2,
@@ -413,7 +465,11 @@
    "name": "Race-skirts met winglets",
    "price": 1500,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -427,7 +483,11 @@
    "name": "Diffuser · street",
    "price": 700,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 2,
@@ -441,7 +501,11 @@
    "name": "Diffuser · race",
    "price": 1600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 6,
@@ -450,26 +514,16 @@
    },
    "assetKey": "diffuser_race"
   },
-  "diffuser_gloss": {
-   "slot": "rear",
-   "name": "Diffuser · hoogglans zwart",
-   "price": 900,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 3,
-    "topSpeed": 1,
-    "acceleration": 0
-   },
-   "assetKey": "diffuser_gloss"
-  },
   "diffuser_rainlight": {
    "slot": "rear",
    "name": "Race-diffuser + regenlicht",
    "price": 2000,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 6,
@@ -480,10 +534,14 @@
   },
   "exhaust_dual_chrome": {
    "slot": "exhaust",
-   "name": "Dubbele uitlaat · chroom",
+   "name": "Dubbele uitlaat",
    "price": 600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -497,7 +555,11 @@
    "name": "Vierdubbele uitlaat",
    "price": 1100,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -511,7 +573,11 @@
    "name": "Center-exit",
    "price": 1300,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -525,7 +591,11 @@
    "name": "Titanium race-uitlaat",
    "price": 1900,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -539,7 +609,10 @@
    "name": "Luchthapper",
    "price": 900,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -553,7 +626,10 @@
    "name": "Dakdragers",
    "price": 350,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -567,7 +643,10 @@
    "name": "Dakkoffer",
    "price": 650,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -581,7 +660,10 @@
    "name": "Lightbar",
    "price": 750,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -595,7 +677,10 @@
    "name": "Vortex-generatoren",
    "price": 600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 1,
@@ -609,7 +694,10 @@
    "name": "Shark fin-antenne",
    "price": 200,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -620,10 +708,14 @@
   },
   "mirrors_carbon": {
    "slot": "mirrors",
-   "name": "Spiegelkappen · carbon",
+   "name": "Spiegelkappen",
    "price": 480,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -632,37 +724,9 @@
    },
    "assetKey": "mirrors_carbon"
   },
-  "mirrors_chrome": {
-   "slot": "mirrors",
-   "name": "Spiegelkappen · chroom",
-   "price": 420,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 0,
-    "topSpeed": 0,
-    "acceleration": 0
-   },
-   "assetKey": "mirrors_chrome"
-  },
-  "mirrors_black": {
-   "slot": "mirrors",
-   "name": "Spiegelkappen · hoogglans zwart",
-   "price": 300,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 0,
-    "topSpeed": 0,
-    "acceleration": 0
-   },
-   "assetKey": "mirrors_black"
-  },
   "decal_stripes_white": {
    "slot": "decal",
-   "name": "Racestrepen · wit",
+   "name": "Racestrepen",
    "price": 350,
    "compatibleModelIds": [
     "car_porsche"
@@ -674,23 +738,9 @@
    },
    "assetKey": "decal_stripes_white"
   },
-  "decal_stripes_black": {
-   "slot": "decal",
-   "name": "Racestrepen · zwart",
-   "price": 350,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 0,
-    "topSpeed": 0,
-    "acceleration": 0
-   },
-   "assetKey": "decal_stripes_black"
-  },
   "decal_center_red": {
    "slot": "decal",
-   "name": "Middenstreep · rood",
+   "name": "Middenstreep",
    "price": 300,
    "compatibleModelIds": [
     "car_porsche"
@@ -704,7 +754,7 @@
   },
   "decal_side_white": {
    "slot": "decal",
-   "name": "Zijbelijning · wit",
+   "name": "Zijbelijning",
    "price": 280,
    "compatibleModelIds": [
     "car_porsche"
@@ -715,20 +765,6 @@
     "acceleration": 0
    },
    "assetKey": "decal_side_white"
-  },
-  "decal_side_gold": {
-   "slot": "decal",
-   "name": "Zijbelijning · goud",
-   "price": 380,
-   "compatibleModelIds": [
-    "car_porsche"
-   ],
-   "statModifiers": {
-    "grip": 0,
-    "topSpeed": 0,
-    "acceleration": 0
-   },
-   "assetKey": "decal_side_gold"
   },
   "decal_checker_hood": {
    "slot": "decal",
@@ -777,7 +813,11 @@
    "name": "Verlaagd (-30 mm)",
    "price": 800,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 4,
@@ -791,7 +831,11 @@
    "name": "Trackverlaging (-50 mm)",
    "price": 1600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 7,
@@ -805,7 +849,11 @@
    "name": "Verhoogd (+40 mm)",
    "price": 600,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": -3,
@@ -819,7 +867,11 @@
    "name": "Ruittint · licht",
    "price": 200,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -833,7 +885,11 @@
    "name": "Ruittint · donker",
    "price": 300,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -847,7 +903,11 @@
    "name": "Ruittint · blauw",
    "price": 350,
    "compatibleModelIds": [
-    "car_porsche"
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
    ],
    "statModifiers": {
     "grip": 0,
@@ -993,7 +1053,8 @@
    "laps": 2,
    "difficulty": "gemiddeld",
    "realLengthKm": 7.004,
-   "thumbnailUrl": ""
+   "thumbnailUrl": "",
+   "order": 1
   },
   "zandvoort": {
    "name": "Zandvoort",
@@ -1002,7 +1063,8 @@
    "laps": 2,
    "difficulty": "moeilijk",
    "realLengthKm": 4.259,
-   "thumbnailUrl": ""
+   "thumbnailUrl": "",
+   "order": 2
   },
   "monza": {
    "name": "Monza",
@@ -1011,7 +1073,196 @@
    "laps": 3,
    "difficulty": "makkelijk",
    "realLengthKm": 5.793,
-   "thumbnailUrl": ""
+   "thumbnailUrl": "",
+   "order": 0
+  },
+  "monaco": {
+   "name": "Monaco",
+   "country": "Monaco",
+   "imageTargetName": "monaco",
+   "layoutId": "monaco",
+   "laps": 2,
+   "difficulty": "extreem",
+   "realLengthKm": 3.337,
+   "thumbnailUrl": "",
+   "order": 8
+  },
+  "marinabay": {
+   "name": "Marina Bay",
+   "country": "Singapore",
+   "imageTargetName": "marinabay",
+   "layoutId": "marinabay",
+   "laps": 2,
+   "difficulty": "moeilijk",
+   "realLengthKm": 4.928,
+   "thumbnailUrl": "",
+   "order": 6
+  },
+  "jeddah": {
+   "name": "Jeddah Corniche",
+   "country": "Saoedi-Arabië",
+   "imageTargetName": "jeddah",
+   "layoutId": "jeddah",
+   "laps": 2,
+   "difficulty": "extreem",
+   "realLengthKm": 6.175,
+   "thumbnailUrl": "",
+   "order": 7
+  },
+  "hungaroring": {
+   "name": "Hungaroring",
+   "country": "Hongarije",
+   "imageTargetName": "hungaroring",
+   "layoutId": "hungaroring",
+   "laps": 3,
+   "difficulty": "moeilijk",
+   "realLengthKm": 4.381,
+   "thumbnailUrl": "",
+   "order": 5
+  },
+  "imola": {
+   "name": "Imola",
+   "country": "Italië",
+   "imageTargetName": "imola",
+   "layoutId": "imola",
+   "laps": 3,
+   "difficulty": "gemiddeld",
+   "realLengthKm": 4.909,
+   "thumbnailUrl": "",
+   "order": 3
+  },
+  "interlagos": {
+   "name": "Interlagos",
+   "country": "Brazilië",
+   "imageTargetName": "interlagos",
+   "layoutId": "interlagos",
+   "laps": 3,
+   "difficulty": "gemiddeld",
+   "realLengthKm": 4.309,
+   "thumbnailUrl": "",
+   "order": 4
+  }
+ },
+ "challenges": {
+  "busje_monza": {
+   "title": "Bestelwagen op Monza",
+   "carId": "car_sprinter",
+   "trackId": "monza",
+   "laps": 3,
+   "targetMs": 223500,
+   "reward": 1500,
+   "order": 0,
+   "description": "Rij 3 rondes Monza met de Mercedes-Benz Sprinter in minder dan 3:43.5."
+  },
+  "elfer_spa": {
+   "title": "Eau Rouge in een 911",
+   "carId": "car_porsche",
+   "trackId": "spa",
+   "laps": 2,
+   "targetMs": 146500,
+   "reward": 2000,
+   "order": 1,
+   "description": "Rij 2 rondes Spa-Francorchamps met de Porsche 911 Carrera 4S in minder dan 2:26.5."
+  },
+  "camaro_zandvoort": {
+   "title": "Muscle car in de duinen",
+   "carId": "car_camaro",
+   "trackId": "zandvoort",
+   "laps": 2,
+   "targetMs": 150500,
+   "reward": 2000,
+   "order": 2,
+   "description": "Rij 2 rondes Zandvoort met de Chevrolet Camaro SS in minder dan 2:30.5."
+  },
+  "boxster_imola": {
+   "title": "Open dak in Imola",
+   "carId": "car_boxster",
+   "trackId": "imola",
+   "laps": 3,
+   "targetMs": 264000,
+   "reward": 2500,
+   "order": 3,
+   "description": "Rij 3 rondes Imola met de Porsche Boxster GTS in minder dan 4:24.0."
+  },
+  "elfer_hungaroring": {
+   "title": "Bochtenwerk in Boedapest",
+   "carId": "car_porsche",
+   "trackId": "hungaroring",
+   "laps": 3,
+   "targetMs": 246500,
+   "reward": 3000,
+   "order": 4,
+   "description": "Rij 3 rondes Hungaroring met de Porsche 911 Carrera 4S in minder dan 4:06.5."
+  },
+  "camaro_interlagos": {
+   "title": "Samba in São Paulo",
+   "carId": "car_camaro",
+   "trackId": "interlagos",
+   "laps": 3,
+   "targetMs": 228500,
+   "reward": 3000,
+   "order": 5,
+   "description": "Rij 3 rondes Interlagos met de Chevrolet Camaro SS in minder dan 3:48.5."
+  },
+  "boxster_marinabay": {
+   "title": "Nachtrace in Singapore",
+   "carId": "car_boxster",
+   "trackId": "marinabay",
+   "laps": 2,
+   "targetMs": 191500,
+   "reward": 3500,
+   "order": 6,
+   "description": "Rij 2 rondes Marina Bay met de Porsche Boxster GTS in minder dan 3:11.5."
+  },
+  "exorcist_monza": {
+   "title": "Tempel van de snelheid",
+   "carId": "car_exorcist",
+   "trackId": "monza",
+   "laps": 3,
+   "targetMs": 192000,
+   "reward": 3500,
+   "order": 7,
+   "description": "Rij 3 rondes Monza met de Hennessey Exorcist in minder dan 3:12.0."
+  },
+  "exorcist_jeddah": {
+   "title": "1000 pk langs de Corniche",
+   "carId": "car_exorcist",
+   "trackId": "jeddah",
+   "laps": 2,
+   "targetMs": 185000,
+   "reward": 4500,
+   "order": 8,
+   "description": "Rij 2 rondes Jeddah Corniche met de Hennessey Exorcist in minder dan 3:05.0."
+  },
+  "elfer_monaco": {
+   "title": "Tussen de vangrails van Monaco",
+   "carId": "car_porsche",
+   "trackId": "monaco",
+   "laps": 2,
+   "targetMs": 249000,
+   "reward": 5000,
+   "order": 9,
+   "description": "Rij 2 rondes Monaco met de Porsche 911 Carrera 4S in minder dan 4:09.0."
+  },
+  "boxster_monaco": {
+   "title": "Monaco zonder dak",
+   "carId": "car_boxster",
+   "trackId": "monaco",
+   "laps": 2,
+   "targetMs": 250500,
+   "reward": 5000,
+   "order": 10,
+   "description": "Rij 2 rondes Monaco met de Porsche Boxster GTS in minder dan 4:10.5."
+  },
+  "busje_monaco": {
+   "title": "Busje door Monaco (echt waar)",
+   "carId": "car_sprinter",
+   "trackId": "monaco",
+   "laps": 2,
+   "targetMs": 277500,
+   "reward": 6000,
+   "order": 11,
+   "description": "Rij 2 rondes Monaco met de Mercedes-Benz Sprinter in minder dan 4:37.5."
   }
  }
 }

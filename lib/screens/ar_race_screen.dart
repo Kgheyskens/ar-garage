@@ -14,7 +14,7 @@ import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 import '../widgets/race_controls.dart';
 
-enum _Phase { loading, scanning, ready, rotate, entering, countdown, racing, finished }
+enum _Phase { loading, scanning, ready, rotate, entering, waiting, countdown, racing, finished }
 
 /// AR Race:
 /// 1. scan de poster (Image Target) → mini-circuit met jouw auto op de poster (staand, AR)
@@ -22,11 +22,16 @@ enum _Phase { loading, scanning, ready, rotate, entering, countdown, racing, fin
 /// 3. de duik: Unity bouwt het circuit op ware grootte en de camera zakt naar achter je auto
 /// 4. startlichten, racen met joystick + pedalen, HUD met tijden/snelheid/minimap
 /// 5. finish → rondetijden naar Firestore (lapTimes), daarna opnieuw of terug naar AR
+///
+/// PvP (pvpCode != null): na de duik wacht je op de grid (waiting) tot iedereen live is en de host start.
+/// Tijdens de race gaan je posities via Firestore naar de anderen en komen hun auto's in jouw Unity
+/// (loadOpponent / opponentSamples, zie CONTRACT.md).
 class ArRaceScreen extends StatefulWidget {
-  const ArRaceScreen({super.key, required this.trackId, this.configurationId});
+  const ArRaceScreen({super.key, required this.trackId, this.configurationId, this.pvpCode});
 
   final String trackId;
   final String? configurationId;
+  final String? pvpCode;
 
   @override
   State<ArRaceScreen> createState() => _ArRaceScreenState();
@@ -72,6 +77,24 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
 
   bool get _live => _phase.index >= _Phase.entering.index;
 
+  // ---- PvP
+  bool get _pvp => widget.pvpCode != null;
+  String get _uid => Services.auth.currentUser!.uid;
+  PvpRace? _race;
+  StreamSubscription<PvpRace?>? _raceSub;
+  StreamSubscription? _posSub;
+  int _startedRound = 0; // de laatste ronde (race) die wij gestart zijn
+  final List<int> _pvpBuf = []; // je laatste ~20 samples (1 s), gaan elke 0,5 s naar Firestore
+  double _myProgress = 0;
+  bool _pvpDirty = false;
+  Timer? _pvpTimer;
+  final Map<String, String> _sentOpponents = {}; // uid → naam, al naar Unity gestuurd
+  final Map<String, double> _progress = {}; // uid → voortgang in rondes (voor P1/P2)
+  Map<String, Offset> _oppUV = {};
+  int? _pvpRewardRound;
+  List<Challenge> _challenges = []; // uitdagingen voor deze auto op dit circuit
+  bool get _isHost => _race?.hostUid == _uid;
+
   @override
   void initState() {
     super.initState();
@@ -92,9 +115,15 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     final uid = Services.auth.currentUser!.uid;
     await Services.wallet.ensure(uid);
     _prevBestMs = (await Services.race.myBestLaps(uid).first)[track.id];
+    _challenges = await Services.catalog.challengesFor(track.id, config.carModelId);
     _myGhost = await Services.ghosts.mine(uid, track.id);
     _recordGhost = await Services.ghosts.record(track.id);
     if (_recordGhost == null) _ghostMode = _myGhost != null ? 'mine' : 'off';
+    if (_pvp) {
+      _ghostMode = 'off'; // in PvP geen ghost
+      _raceSub = Services.pvp.watch(widget.pvpCode!).listen(_onRace);
+      _posSub = Services.pvp.positions(widget.pvpCode!).listen(_onPositions);
+    }
     if (!mounted) return;
 
     setState(() {
@@ -106,10 +135,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     // carModelId == assetKey van de auto (zie CONTRACT.md §2).
     // Pas versturen als Unity de Race-scène geladen heeft (sceneReady), anders gaat het verloren.
     _pendingConfig = UnityMessage(MsgType.loadConfiguration, {
-      'trackId': track.id,
+      // poster-circuit: enkel die poster doet mee. Extra circuit: eender welke poster + layoutId
+      'trackId': track.anyPoster ? null : track.id,
+      'layoutId': track.layoutId,
       'carAssetKey': config.carModelId,
       'colorHex': color?.hex,
-      'colorFinish': color?.finish,
+      'colorFinish': config.paintFinish ?? color?.finish,
       'parts': config.parts,
       'partColors': config.partColors,
       'stats': config.stats.toMap(),
@@ -134,7 +165,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       case MsgType.targetFound:
         if (p['kind'] != 'track') return;
         final name = p['name'] as String?;
-        if (name != _track!.imageTargetName) {
+        if (!_track!.matchesPoster(name)) {
           setState(() => _wrongTarget = name);
           return;
         }
@@ -148,17 +179,23 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         final name = p['name'] as String?;
         setState(() {
           if (name == _wrongTarget) _wrongTarget = null;
-          if (name == _track!.imageTargetName) _trackVisible = false;
+          if (_track!.matchesPoster(name)) _trackVisible = false;
         });
       case MsgType.liveReady:
         final pts = (p['points'] as List?) ?? const [];
         setState(() {
           _trackUV = [for (final q in pts) Offset((q[0] as num).toDouble(), (q[1] as num).toDouble())];
-          _phase = _Phase.countdown;
-          _lights = 0;
+          if (!_pvp) {
+            _phase = _Phase.countdown;
+            _lights = 0;
+          }
         });
-        _sendGhost();
-        _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
+        if (_pvp) {
+          _toWaiting();
+        } else {
+          _sendGhost();
+          _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
+        }
       case MsgType.raceCountdown:
         final go = p['go'] == true;
         setState(() {
@@ -183,6 +220,15 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         if (u != null && v != null) _carUV = Offset(u, v);
         final gu = (p['gu'] as num?)?.toDouble(), gv = (p['gv'] as num?)?.toDouble();
         _ghostUV = gu != null && gv != null ? Offset(gu, gv) : null;
+        _oppUV = {
+          for (final o in (p['opp'] as List?) ?? const [])
+            (o as List)[0] as String: Offset((o[1] as num).toDouble(), (o[2] as num).toDouble()),
+        };
+      case MsgType.pvpSamples:
+        _pvpBuf.addAll(((p['samples'] as List?) ?? const []).map((e) => (e as num).toInt()));
+        if (_pvpBuf.length > 80) _pvpBuf.removeRange(0, _pvpBuf.length - 80);
+        _myProgress = (p['progress'] as num?)?.toDouble() ?? _myProgress;
+        _pvpDirty = true;
       case MsgType.ghostRecorded:
         _saveGhost(p);
       case MsgType.lapCompleted:
@@ -207,7 +253,119 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         Services.wallet.reward(Services.auth.currentUser!.uid, reward.total).catchError((e) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Beloning niet bewaard: $e')));
         });
+        _checkChallenges();
+        if (_pvp && _totalMs != null) {
+          _flushPvp();
+          _pvpTimer?.cancel();
+          Services.pvp.finish(widget.pvpCode!, _uid, _totalMs!);
+        }
     }
+  }
+
+  /// Uitdaging gehaald? (zelfde auto, dit circuit, totale tijd onder het doel)
+  Future<void> _checkChallenges() async {
+    final total = _totalMs;
+    if (total == null) return;
+    for (final c in _challenges) {
+      if (total > c.targetMs || _laps.length < c.laps) continue;
+      final fresh = await Services.wallet.completeChallenge(_uid, c);
+      if (fresh) _snack('🏆 Uitdaging "${c.title}" gehaald! + ${formatPrice(c.reward.toDouble())}');
+    }
+  }
+
+  // ------------------------------------------------------------------ PvP
+
+  void _onRace(PvpRace? r) {
+    if (!mounted) return;
+    if (r == null) {
+      // de host heeft de lobby gesloten
+      if (_race != null) _snack('De host heeft de PvP-race gestopt.');
+      setState(() => _race = null);
+      return;
+    }
+    setState(() => _race = r);
+    _syncOpponents(r);
+    // host heeft gestart
+    if (r.status == 'racing' && r.round > _startedRound && _phase == _Phase.waiting) {
+      _startedRound = r.round;
+      _beginPvpRace();
+    }
+    // host wil een rematch: terug naar de grid
+    if (r.status == 'lobby' && _phase == _Phase.finished) _toWaiting();
+    // iedereen binnen? Dan krijgt de snelste de winstbonus (één keer per race)
+    if (_phase == _Phase.finished && _pvpRewardRound != _startedRound && r.players.length >= 2 && r.players.every((p) => p.finishedMs != null)) {
+      _pvpRewardRound = _startedRound;
+      final winner = ([...r.players]..sort((a, b) => a.finishedMs!.compareTo(b.finishedMs!))).first;
+      if (winner.uid == _uid) {
+        Services.wallet.reward(_uid, kPvpWinBonus);
+        _snack('🏆 Je wint de PvP-race! + ${formatPrice(kPvpWinBonus.toDouble())}');
+      }
+    }
+  }
+
+  /// Nieuwe spelers naar Unity sturen (hun build), vertrokken spelers weghalen.
+  void _syncOpponents(PvpRace r) {
+    final me = r.player(_uid);
+    if (me == null) return;
+    final others = {for (final p in r.players) if (p.uid != _uid) p.uid: p};
+    if (_sentOpponents.keys.any((uid) => !others.containsKey(uid))) {
+      _bridge.send(const UnityMessage(MsgType.clearOpponents, {}));
+      _sentOpponents.clear();
+    }
+    for (final p in others.values) {
+      if (_sentOpponents.containsKey(p.uid)) continue;
+      _sentOpponents[p.uid] = p.name;
+      _bridge.send(UnityMessage(MsgType.loadOpponent, {'uid': p.uid, 'name': p.name, 'mySlot': me.slot, ...p.car}));
+    }
+  }
+
+  void _onPositions(List<({String uid, int round, List<int> samples, double progress})> list) {
+    for (final e in list) {
+      if (e.uid == _uid || e.round != _startedRound) continue;
+      _progress[e.uid] = e.progress;
+      _bridge.send(UnityMessage(MsgType.opponentSamples, {'uid': e.uid, 'samples': e.samples}));
+    }
+  }
+
+  /// Op de grid, klaar om te starten (live = true in Firestore).
+  void _toWaiting() {
+    setState(() {
+      _phase = _Phase.waiting;
+      _lights = 0;
+      _laps.clear();
+      _totalMs = null;
+      _bestLapMs = null;
+      _reward = null;
+      _progress.clear();
+    });
+    Services.pvp.setLive(widget.pvpCode!, _uid, true);
+  }
+
+  void _beginPvpRace() {
+    _pvpBuf.clear();
+    _myProgress = 0;
+    _pvpTimer?.cancel();
+    _pvpTimer = Timer.periodic(const Duration(milliseconds: 500), (_) => _flushPvp());
+    setState(() {
+      _phase = _Phase.countdown;
+      _lights = 0;
+    });
+    _bridge.send(const UnityMessage(MsgType.loadGhost, {'samples': <int>[]}));
+    _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
+  }
+
+  void _flushPvp() {
+    if (!_pvpDirty) return;
+    _pvpDirty = false;
+    Services.pvp.pushPositions(widget.pvpCode!, _uid, _startedRound, List.of(_pvpBuf), _myProgress);
+  }
+
+  /// Je plaats in de race (1 = eerste) op basis van de voortgang van iedereen.
+  int get _position => 1 + _progress.values.where((v) => v > _myProgress).length;
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _sendGhost() {
@@ -291,6 +449,10 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   }
 
   Future<void> _backToAr() async {
+    if (_pvp) {
+      _pvpTimer?.cancel();
+      Services.pvp.setLive(widget.pvpCode!, _uid, false);
+    }
     _ticker?.cancel();
     _ticker = null;
     _lapWatch.stop();
@@ -309,6 +471,13 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    if (_pvp) {
+      _pvpTimer?.cancel();
+      _raceSub?.cancel();
+      _posSub?.cancel();
+      _bridge.send(const UnityMessage(MsgType.clearOpponents, {}));
+      Services.pvp.leave(widget.pvpCode!, _uid, host: _isHost);
+    }
     _scene.dispose();
     _ticker?.cancel();
     _rotateAnim.dispose();
@@ -353,7 +522,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           Positioned.fill(
             child: ArView(
               bridge: _bridge,
-              mockTargetName: track?.imageTargetName ?? 'spa',
+              mockTargetName: track == null || track.anyPoster ? 'spa' : track.imageTargetName,
               mockTargetKind: 'track',
               loading: !_scene.ready && _phase != _Phase.loading,
             ),
@@ -373,7 +542,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         if (_wrongTarget != null && !_trackVisible)
           _hint('Dit is een andere poster. Scan ${track?.name}.')
         else if (_phase == _Phase.scanning)
-          _hint('Richt je camera op de poster van ${track?.name}'),
+          _hint(track?.anyPoster == true
+              ? 'Richt je camera op eender welke circuitposter om ${track?.name} te starten'
+              : 'Richt je camera op de poster van ${track?.name}'),
         if (_phase == _Phase.ready) _readyPanel(),
       ];
 
@@ -395,7 +566,13 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                   const SizedBox(height: 4),
                   Text('${_config?.name} · ${_track?.laps} rondes'),
                   const SizedBox(height: 10),
-                  _ghostPicker(),
+                  if (_pvp) _pvpLobby() else _ghostPicker(),
+                  for (final c in _challenges)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('🏆 Uitdaging: onder ${formatLap(c.targetMs)} → + ${formatPrice(c.reward.toDouble())}',
+                          style: const TextStyle(color: Color(0xFFFFC300), fontWeight: FontWeight.bold)),
+                    ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -411,6 +588,55 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           ),
         ),
       );
+
+  /// PvP: code + wie er meedoet (in het AR-paneel en op de grid).
+  Widget _pvpLobby() {
+    final r = _race;
+    if (r == null) return const Text('PvP-race niet gevonden (gestopt door de host?)');
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('PvP · code', style: Theme.of(context).textTheme.labelMedium),
+      SelectableText(r.code, style: Theme.of(context).textTheme.headlineMedium?.copyWith(letterSpacing: 6, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 4),
+      for (final p in r.players)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(p.live ? Icons.check_circle : Icons.hourglass_empty, size: 16, color: p.live ? const Color(0xFF2ECC71) : Colors.white54),
+          const SizedBox(width: 6),
+          Text('${p.slot + 1}. ${p.name}${p.uid == _uid ? ' (jij)' : ''}${p.uid == r.hostUid ? ' · host' : ''}'),
+        ]),
+      if (r.players.length < 2)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text('Geef de code aan je tegenstander (Circuits ▸ Meedoen met code)', style: Theme.of(context).textTheme.bodySmall),
+        ),
+    ]);
+  }
+
+  /// Live, op de grid: wachten tot iedereen klaar is; de host start.
+  Widget _waitingPanel() {
+    final r = _race;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              _pvpLobby(),
+              const SizedBox(height: 12),
+              if (r != null && _isHost)
+                FilledButton.icon(
+                  onPressed: r.allLive ? () => Services.pvp.start(r.code, r.round) : null,
+                  icon: const Icon(Icons.sports_score),
+                  label: Text(r.allLive ? 'Start de race' : 'Wachten tot iedereen op de grid staat…'),
+                )
+              else
+                const Text('Wachten tot de host start…'),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _ghostPicker() {
     String fmt(GhostRun? g) => g == null ? '—' : formatLap(g.totalMs);
@@ -519,6 +745,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text('RONDE $lapNow/${track.laps}',
                         style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                    if (_pvp && _progress.isNotEmpty)
+                      Text('P$_position/${_progress.length + 1}',
+                          style: const TextStyle(color: Color(0xFFFFB347), fontSize: 16, fontWeight: FontWeight.w900)),
                     if (_ghost != null)
                       Text('👻 ${_ghost!.displayName.isEmpty ? 'ghost' : _ghost!.displayName} ${formatLap(_ghost!.totalMs)}',
                           style: const TextStyle(color: Color(0xFF7FD1FF), fontSize: 12)),
@@ -537,7 +766,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                     _glass(SizedBox(
                       width: 150,
                       height: 104,
-                      child: CustomPaint(painter: _MinimapPainter(_trackUV, _carUV, _ghostUV)),
+                      child: CustomPaint(painter: _MinimapPainter(_trackUV, _carUV, _ghostUV, _oppUV.values.toList())),
                     )),
                   if (_laps.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -570,6 +799,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           ]),
         ),
       ),
+      if (_phase == _Phase.waiting) _waitingPanel(),
       if (_phase == _Phase.countdown) Align(alignment: const Alignment(0, -0.55), child: _startLights()),
       if (_showGo)
         const Center(
@@ -610,6 +840,22 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         ]),
       ));
 
+  List<Widget> _pvpStandings(PvpRace r) {
+    final sorted = [...r.players]..sort((a, b) => (a.finishedMs ?? 1 << 30).compareTo(b.finishedMs ?? 1 << 30));
+    return [
+      const SizedBox(height: 10),
+      for (var i = 0; i < sorted.length; i++)
+        Text(
+          '${i + 1}. ${sorted[i].name}${sorted[i].uid == _uid ? ' (jij)' : ''}   '
+          '${sorted[i].finishedMs == null ? 'nog onderweg…' : formatLap(sorted[i].finishedMs!)}',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: i == 0 && sorted[i].finishedMs != null ? FontWeight.bold : FontWeight.normal),
+        ),
+      if (!_isHost && r.status == 'racing')
+        Text('De host kan een rematch starten', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+    ];
+  }
+
   Widget _resultPanel() => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -626,6 +872,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                 const SizedBox(height: 4),
                 Text([for (var i = 0; i < _laps.length; i++) 'R${i + 1} ${formatLap(_laps[i])}'].join('   '),
                     textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                if (_pvp && _race != null) ..._pvpStandings(_race!),
                 if (_reward != null) ...[
                   const SizedBox(height: 10),
                   Text('+ ${formatPrice(_reward!.total.toDouble())}',
@@ -651,7 +898,15 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                   const SizedBox(width: 8),
                   Expanded(child: OutlinedButton(onPressed: _backToAr, child: const Text('Terug'))),
                   const SizedBox(width: 8),
-                  Expanded(child: FilledButton(onPressed: _restart, child: const Text('Opnieuw'))),
+                  if (!_pvp)
+                    Expanded(child: FilledButton(onPressed: _restart, child: const Text('Opnieuw'))),
+                  if (_pvp && _isHost)
+                    Expanded(
+                        child: FilledButton(
+                            onPressed: () async {
+                              await Services.pvp.rematch(widget.pvpCode!);
+                            },
+                            child: const Text('Rematch'))),
                 ]),
               ]),
             ),
@@ -662,11 +917,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
 
 /// Minimap: het circuit (postercoördinaten, v naar boven) en een rode stip voor de auto.
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.track, this.car, this.ghost);
+  _MinimapPainter(this.track, this.car, this.ghost, [this.opponents = const []]);
 
   final List<Offset> track;
   final Offset? car;
   final Offset? ghost;
+  final List<Offset> opponents; // PvP
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -699,6 +955,9 @@ class _MinimapPainter extends CustomPainter {
     canvas.drawCircle(start, 3, Paint()..color = Colors.white);
     if (ghost != null) {
       canvas.drawCircle(map(ghost!), 4.5, Paint()..color = const Color(0xCC7FD1FF));
+    }
+    for (final o in opponents) {
+      canvas.drawCircle(map(o), 5, Paint()..color = const Color(0xFFFFB347));
     }
     if (car != null) {
       final c = map(car!);

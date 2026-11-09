@@ -34,6 +34,7 @@ public class RaceController : MonoBehaviour
         public string finish;
         public JObject parts;
         public JObject partColors;
+        public string layoutId;   // extra circuit (Resources/Tracks), null = het circuit van de poster
         public float grip = 50, topSpeed = 50, acceleration = 50;
     }
 
@@ -65,6 +66,7 @@ public class RaceController : MonoBehaviour
             finish = (string)p["colorFinish"],
             parts = p["parts"] as JObject,
             partColors = p["partColors"] as JObject,
+            layoutId = (string)p["layoutId"],
             grip = s?["grip"]?.Value<float>() ?? 50,
             topSpeed = s?["topSpeed"]?.Value<float>() ?? 50,
             acceleration = s?["acceleration"]?.Value<float>() ?? 50,

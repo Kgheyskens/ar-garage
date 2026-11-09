@@ -98,5 +98,11 @@ Zonder Unity-export: zet `lib/unity/unity_backend.dart` op `real_unity_stub.dart
 
 - Circuit-layouts: [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT-licentie (zie `tools/circuits/`). De posters zijn eigen ontwerpen; StreetForge is niet verbonden met Formule 1 of de circuits.
 - Porsche-overlay (`unity/StreetForge/Assets/Cars/Porsche/car_porsche.glb`): gebaseerd op ["(FREE) Porsche 911 Carrera 4S"](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf) door [Karol Miklas](https://sketchfab.com/karolmiklas), CC BY-SA 4.0. Aangepast (geschaald, vereenvoudigd, materialen) met `tools/models/prep_porsche.py`; de aangepaste versie valt onder dezelfde licentie.
+- Extra auto's (`unity/StreetForge/Assets/Cars/Models/`, omgezet naar .glb met `tools/models/gltf2glb.py`, texturen verkleind; licentie per model in `*_LICENSE.txt`):
+  - ["2016 Porsche Boxster GTS"](https://sketchfab.com/3d-models/2016-porsche-boxster-gts-36c0f00b8cb843db8f61d51fc8dd5ba8) door [OUTPISTON](https://sketchfab.com/outpiston), CC BY-NC-SA 4.0
+  - ["2018 Hennessey THE EXORCIST Camaro ZL1"](https://sketchfab.com/3d-models/2018-hennessey-the-exorcist-camaro-zl1-a0d1b13a7e3a4fdd9eea0bbec25c52ab) door [Ddiaz Design](https://sketchfab.com/ddiaz-design), CC BY-NC-SA 4.0
+  - ["2019 Mercedes-Benz Sprinter"](https://sketchfab.com/3d-models/2019-mercedes-benz-sprinter-5788a290ddb5483fbbd5831aeef829a1) door [tonielpro520](https://sketchfab.com/tonielpro520), CC BY 4.0
+  - ["Chevrolet Camaro car Freee"](https://sketchfab.com/3d-models/chevrolet-camaro-car-freee-0daac42293c6425682e98df2bf525108) door [N3ON_fx](https://sketchfab.com/N3ON_fx), Sketchfab Standard-licentie
+- Extra circuits: circuitlijnen uit [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT), omgezet met `tools/tracks/make_layouts.py`.
 - Onderdelen (`unity/StreetForge/Assets/Cars/Parts/*.glb`): eigen werk, met code gemaakt door `tools/models/make_parts.py` op maat van de Porsche-overlay. Spiegelkappen en striping zijn afgeleid van de lak van dat model en vallen daardoor ook onder CC BY-SA 4.0.
 - Unity in Flutter: [flutter_unity_widget](https://github.com/juicycleff/flutter-unity-view-widget) (MIT), branch `experimental/unity_6000`.
