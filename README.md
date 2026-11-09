@@ -3,25 +3,25 @@
 <img src="assets/branding/logo.png" width="160" alt="StreetForge logo">
 
 **StreetForge** is een Flutter-app met een ingebedde Unity/Vuforia-module en Firebase.
-Scan een schaalautootje (Model Target) en pas de echte auto aan in AR; scan een geprinte F1-circuitposter (Image Target) en race met je build.
+Scan mijn ge 3D printte auto en pas de echte auto aan in een AR garage. Wil je er ook mee racen? geen probleem, scan een geprinte F1-circuitposter en race met je eigen gemaakte wagen.
 
 | Wie | GitHub | Rol |
 | --- | --- | --- |
 | Kayn Gheyskens | [Kgheyskens](https://github.com/Kgheyskens) | Volledig project: Flutter, Firebase, Unity AR Garage en AR Race |
 
-> Dit project startte als duo-project; teamgenoot Robin (ArvealTM) is gestopt met de opleiding. Kay werkt het volledige project alleen af.
+> Dit project startte als duo-project maar helaas is Robin (ArvealTM) gestopt met de opleiding. Dit project is hierdoor een solo project geworden.
 
-**Lees [`docs/CONTRACT.md`](docs/CONTRACT.md)** voor de berichten tussen Flutter en Unity, de namen van assets en targets, de prefab-afspraak en het Firestore-schema.
+**Lees [`docs/CONTRACT.md`](docs/CONTRACT.md)** voor de berichten tussen Flutter en Unity, de namen van assets en targets, de prefab-afspraak en het Firestore-schema. Zo kan ook jij deze app makkelijk begrijpen :)
 
 ---
 
 ## Functionaliteit
 
 - **Account** via Firebase Authentication (e-mail/wachtwoord).
-- **AR Garage** (Vuforia **Model Target**): scan het schaalautootje, het 3D-model van de echte auto verschijnt erop; wissel kleur, velgen, spoiler, … en bewaar je build in Firestore.
-- **AR Race** (Vuforia **Image Target**): scan een poster van Spa-Francorchamps, Zandvoort of Monza en race met je eigen build — in AR op tafel of met een 3rd-person chase-camera. Onderdelen beïnvloeden grip, topsnelheid en acceleratie. Rondetijden gaan naar Firestore.
+- **AR Garage** (Vuforia **Model Target**): scan het schaalautootje, het 3D-model van de echte auto verschijnt erop.... wissel kleur, velgen, spoiler, … en bewaar je build in Firestore.
+- **AR Race** (Vuforia **Image Target**): scan een poster van Spa-Francorchamps, Zandvoort of Monza (of 6 andere) en race met je eigen build in AR op tafel of met een 3rd-person chase-camera. Onderdelen beïnvloeden grip, topsnelheid en acceleratie. Rondetijden gaan naar Firestore.
 - **Leaderboard** per circuit, **community** met gedeelde builds en likes.
-- Flutter en Unity praten via JSON-berichten (`FlutterBridge` ↔ `UnityBridge`).
+- Flutter en Unity praten via JSON-berichten (`FlutterBridge` ↔ `UnityBridge`) Zo kan je makkelijk unity scenes gaan aanspreken in je flutter.
 
 ## Structuur
 
@@ -49,7 +49,7 @@ Scan een schaalautootje (Model Target) en pas de echte auto aan in AR; scan een 
 
 ---
 
-## Setup
+## Mocht je dit zelf willen maken van scratch heb je hier de setup
 
 ### Flutter + Firebase
 1. `flutter pub get`
@@ -87,12 +87,12 @@ Zonder Unity-export: zet `lib/unity/unity_backend.dart` op `real_unity_stub.dart
 - [x] StreetForge-branding
 - [x] F1-circuitposters als Image Targets (Spa, Zandvoort, Monza)
 - [x] Unity in Flutter (flutter_unity_widget, Unity 6-branch)
-- [ ] Race: chase-camera, besturing en rijgedrag finetunen
-- [ ] AR Garage: Porsche 911 Carrera 4S als Model Target + 3D-model + kleuren
-- [ ] Onderdelen (velgen, spoiler, …) als 3D-modellen
-- [ ] Tweede auto (Ferrari F8 Tributo)
-- [ ] Uitbreiding: online PvP-race
-- [ ] Afwerking + demovideo
+- [x] Race: chase-camera, besturing en rijgedrag finetunen
+- [x] AR Garage: Porsche 911 Carrera 4S als Model Target + 3D-model + kleuren
+- [x] Onderdelen (velgen, spoiler, …) als 3D-modellen
+- [x] Tweede auto (Ferrari F8 Tributo)
+- [x] Uitbreiding: online PvP-race
+- [x] Afwerking + demovideo
 
 ## Bronnen en licenties
 
