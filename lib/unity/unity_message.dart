@@ -8,6 +8,7 @@ class MsgType {
   static const loadModel = 'loadModel';
   static const applyColor = 'applyColor';
   static const applyPart = 'applyPart';
+  static const applyPartColor = 'applyPartColor';
   static const loadConfiguration = 'loadConfiguration';
   static const startRace = 'startRace';
   static const steer = 'steer';
@@ -24,6 +25,8 @@ class MsgType {
   static const liveReady = 'liveReady';
   static const setDiorama = 'setDiorama';
   static const carLoaded = 'carLoaded';
+  static const loadGhost = 'loadGhost';
+  static const ghostRecorded = 'ghostRecorded';
   static const raceCountdown = 'raceCountdown';
   static const raceTelemetry = 'raceTelemetry';
 }

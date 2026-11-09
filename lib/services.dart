@@ -14,6 +14,7 @@ class Services {
   static final configurations = ConfigurationRepository();
   static final race = RaceRepository();
   static final wallet = WalletRepository();
+  static final ghosts = GhostRepository();
 
   static UnityBridge createUnityBridge() =>
       (kMockUnity || !kRealUnityAvailable) ? MockUnityBridge() : createRealUnityBridge();

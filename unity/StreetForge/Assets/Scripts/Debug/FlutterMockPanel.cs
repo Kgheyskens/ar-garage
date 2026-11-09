@@ -45,6 +45,12 @@ public class FlutterMockPanel : MonoBehaviour
             }
             if (GUILayout.Button("spoiler verwijderen")) Send("applyPart", "{\"slot\":\"spoiler\",\"assetKey\":null}");
             GUILayout.BeginHorizontal();
+            GUILayout.Label("kleur spoiler/velgen:");
+            if (GUILayout.Button("rood")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":\"#E10600\"}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":\"#E10600\"}"); }
+            if (GUILayout.Button("lak")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":\"paint\"}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":\"paint\"}"); }
+            if (GUILayout.Button("origineel")) { Send("applyPartColor", "{\"slot\":\"spoiler\",\"hex\":null}"); Send("applyPartColor", "{\"slot\":\"wheels\",\"hex\":null}"); }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
             foreach (var f in new[] { "gloss", "metallic", "matte", "chrome" })
                 if (GUILayout.Button(f)) Send("applyColor", $"{{\"hex\":\"#1F3A93\",\"finish\":\"{f}\"}}");
             GUILayout.EndHorizontal();

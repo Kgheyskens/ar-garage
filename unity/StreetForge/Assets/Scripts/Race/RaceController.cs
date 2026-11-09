@@ -33,6 +33,7 @@ public class RaceController : MonoBehaviour
         public string colorHex;
         public string finish;
         public JObject parts;
+        public JObject partColors;
         public float grip = 50, topSpeed = 50, acceleration = 50;
     }
 
@@ -63,6 +64,7 @@ public class RaceController : MonoBehaviour
             colorHex = (string)p["colorHex"],
             finish = (string)p["colorFinish"],
             parts = p["parts"] as JObject,
+            partColors = p["partColors"] as JObject,
             grip = s?["grip"]?.Value<float>() ?? 50,
             topSpeed = s?["topSpeed"]?.Value<float>() ?? 50,
             acceleration = s?["acceleration"]?.Value<float>() ?? 50,
@@ -82,11 +84,7 @@ public class RaceController : MonoBehaviour
             var rig = go.GetComponent<CarRig>();
             if (rig != null)
             {
-                if (!string.IsNullOrEmpty(Config.colorHex)) rig.ApplyColor(Config.colorHex, Config.finish);
-                if (Config.parts != null)
-                    foreach (var kv in Config.parts)
-                        if (System.Enum.TryParse<Slot>(kv.Key, out var slot))
-                            rig.ApplyPart(slot, catalog.Part((string)kv.Value), (string)kv.Value);
+                rig.LoadConfig(Config.colorHex, Config.finish, Config.parts, Config.partColors, catalog);
             }
         }
         else

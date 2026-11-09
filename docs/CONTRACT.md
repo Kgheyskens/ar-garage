@@ -27,9 +27,11 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `loadModel` | `{ "assetKey": "car_porsche" }` | Auto gekozen; vervangt de huidige auto, alle onderdelen worden gereset |
 | `applyColor` | `{ "hex": "#C0392B", "finish": "gloss" }` — finish: `gloss`, `metallic`, `matte`, `chrome`, `pearl` | Kleur gekozen |
 | `applyPart` | `{ "slot": "wheels", "assetKey": "wheels_mesh_gold" }` — `assetKey: null` = onderdeel verwijderen | Onderdeel gekozen |
-| `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "colorFinish": "gloss", "parts": { "wheels": "wheels_mesh_gold", "spoiler": "spoiler_gtwing" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
+| `applyPartColor` | `{ "slot": "spoiler", "hex": "#E10600" }` — `hex`: eigen kleur, `"paint"` = lakkleur van de auto, `null` = originele kleur. Gratis. Kleurt alle materialen van het onderdeel behalve de vaste (`rubber`, `brake_disc`, `dark_inner`, `light*`, `caliper*`, `fixed_*`); afwerking (glans/metaal) blijft die van het onderdeel. Geldt per slot, dus ook voor een later gekozen onderdeel op die slot | Kleur van een onderdeel gekozen |
+| `loadConfiguration` | `{ "carAssetKey": "car_porsche", "colorHex": "#C0392B", "colorFinish": "gloss", "parts": { "wheels": "wheels_mesh_gold", "spoiler": "spoiler_gtwing" }, "partColors": { "spoiler": "paint", "wheels": "#111111" }, "stats": { "grip": 63, "topSpeed": 62, "acceleration": 54 } }` — `stats` en `trackId` zijn optioneel en worden gebruikt door de race (`trackId`: enkel die track rijdt) | Bewaarde build openen (garage of race) |
 | `startRace` | `{ "laps": 3 }` | Na `liveReady` (en bij "Opnieuw"): auto op de grid, Unity doet de startlichten |
 | `steer` | `{ "x": -1..1, "y": -1..1 }` | x = sturen, y = gas (1) / rem (-1), ±20× per seconde |
+| `loadGhost` | `{ "samples": [t, x, z, h, ...], "lapLength": 2000, "colorHex": "#7FD1FF" }` | Vóór `startRace`: ghost-race (alle rondes) om tegen te racen (lege lijst = geen ghost) |
 | `setDiorama` | `{ "on": true }` | Mini-garage rond de auto tonen/verbergen (de schaduw blijft) |
 | `setCameraMode` | `{ "mode": "live" \| "ar" }` | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
 
@@ -44,10 +46,11 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `configurationState` | zelfde vorm als `loadConfiguration` | Na elke wijziging aan de auto |
 | `lapCompleted` | `{ "lap": 1, "ms": 31245 }` | Ronde voorbij |
 | `raceFinished` | `{ "totalMs": 95012, "bestLapMs": 30877 }` | Race voorbij |
+| `ghostRecorded` | `{ "totalMs": 138400, "laps": 3, "lapLength": 2000, "samples": [t, x, z, h, ...] }` | Na de finish: de volledige race; Flutter bewaart ze als ze je beste totaaltijd verbetert |
 | `carLoaded` | `{ "carAssetKey": "car_porsche" }` | Garage: de auto is (na het scannen) de garage binnengereden — pas dan toont Flutter het aanpaspaneel |
 | `liveReady` | `{ "trackId": "spa", "points": [[u, v], ...] }` | Live-circuit gebouwd, camera-intro gestart. `points` = parcours van de poster (genormaliseerd) voor de minimap |
 | `raceCountdown` | `{ "lights": 0..5, "go": false }` | Startlichten; `go: true` = lichten uit, racen |
-| `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05 }` | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
+| `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05, "gu": 0.1, "gv": -0.04 }` (gu/gv = ghost, kan null zijn) | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
 
 **Taakverdeling van de logica:** Flutter is eigenaar van de data. Prijs en stats worden in Flutter berekend (`lib/logic/totals.dart`) en meegegeven. Unity toont alleen wat het krijgt en meldt wat er gemonteerd is.
 
@@ -92,6 +95,8 @@ Code gebruikt Engelse veldnamen. Stats lopen van 0 tot 100.
 | --- | --- |
 | `carModels/{assetKey}` | `brand`, `model`, `variant`, `basePrice`, `baseStats {grip, topSpeed, acceleration}`, `modelTargetName`, `assetKey`, `thumbnailUrl` |
 | `parts/{assetKey}` | `slot`, `name`, `price`, `compatibleModelIds [carModelId]`, `statModifiers {grip, topSpeed, acceleration}`, `assetKey` |
+| `ghosts/{uid}_{trackId}` | je snelste volledige race als ghost: `uid`, `displayName`, `trackId`, `totalMs`, `laps`, `lapLength`, `samples` (per 50 ms: tijd ms sinds GO, x dm, z dm, richting×10) |
+| `ghostRecords/{trackId}` | zelfde velden: de snelste ghost van iedereen op dat circuit |
 | `users/{uid}` | `displayName`, `email`, `credits` (saldo, start 10.000), `ownedParts [partId]`, `ownedColors [colorId]` — kleuren/onderdelen met prijs 0 zijn altijd van jou |
 | `colors/{id}` | `name`, `hex`, `finish` (`gloss` \| `metallic` \| `matte` \| `pearl` \| `chrome`), `extraPrice`, `order` |
 | `configurations/{auto}` | `userId`, `name`, `carModelId`, `colorId`, `parts {slot: partAssetKey}`, `totalPrice`, `stats {…}`, `isFavorite`, `isPublic`, `likes`, `likedBy [uid]`, `createdAt`, `updatedAt` |

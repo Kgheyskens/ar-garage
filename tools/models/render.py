@@ -58,7 +58,7 @@ r = pyrender.OffscreenRenderer(800, 520)
 imgs = []
 for v in views.split(','):
     yaw, pitch, dist = (float(t) for t in v.split(':'))
-    target = np.array([0, 25, 0]) if dist > 250 else np.array([0, 40, -85])
+    target = np.array([float(t) for t in os.environ['TARGET'].split(',')]) if os.environ.get('TARGET') else (np.array([0, 25, 0]) if dist > 250 else np.array([0, 40, -85]))
     a, b = math.radians(yaw), math.radians(pitch)
     eye = target + dist * np.array([math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)])
     z = eye - target; z /= np.linalg.norm(z)

@@ -37,6 +37,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
 
   CarColor? _color;
   final Map<String, Part> _selected = {}; // slot → onderdeel
+  final Map<String, String> _partColors = {}; // slot → "#RRGGBB" of "paint" (gratis)
   String _activeSlot = 'color';
   bool _tracked = false;
   bool _loaded = false; // auto is de garage binnengereden (carLoaded)
@@ -75,6 +76,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
           final p = parts.where((p) => p.assetKey == e.value).firstOrNull;
           if (p != null) _selected[e.key] = p;
         }
+        _partColors.addAll(existing.partColors);
       }
     });
 
@@ -93,6 +95,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
         'colorHex': _color?.hex,
         'colorFinish': _color?.finish,
         'parts': {for (final e in _selected.entries) e.key: e.value.assetKey},
+        'partColors': _partColors,
       };
 
   void _onUnity(UnityMessage m) {
@@ -126,6 +129,18 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       }
     });
     _bridge.send(UnityMessage(MsgType.applyPart, {'slot': slot, 'assetKey': p?.assetKey}));
+  }
+
+  /// Kleur van een onderdeel (gratis). null = originele kleur van het onderdeel.
+  void _pickPartColor(String slot, String? value) {
+    setState(() {
+      if (value == null) {
+        _partColors.remove(slot);
+      } else {
+        _partColors[slot] = value;
+      }
+    });
+    _bridge.send(UnityMessage(MsgType.applyPartColor, {'slot': slot, 'hex': value}));
   }
 
   /// Wat in deze build nog niet gekocht is.
@@ -200,6 +215,8 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       carModelId: _car!.id,
       colorId: _color?.id ?? '',
       parts: {for (final e in _selected.entries) e.key: e.value.assetKey},
+      // enkel kleuren bewaren van slots waar ook echt een onderdeel op zit
+      partColors: {for (final e in _partColors.entries) if (_selected.containsKey(e.key)) e.key: e.value},
       totalPrice: t.price,
       stats: t.stats,
       isFavorite: own && _existing!.isFavorite,
@@ -320,6 +337,10 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
               ),
               const SizedBox(height: 8),
               SizedBox(height: 56, child: _options()),
+              if (kColorableSlots.contains(_activeSlot) && _selected[_activeSlot] != null) ...[
+                const SizedBox(height: 4),
+                SizedBox(height: 40, child: _partColorRow(_activeSlot)),
+              ],
               ..._buyBar(),
               const SizedBox(height: 8),
               FilledButton.icon(
@@ -400,6 +421,51 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
         for (final p in options)
           _optionChip(_wallet.ownsPart(p) ? p.name : '${p.name} · ${formatPrice(p.price)}', _wallet.ownsPart(p),
               _selected[_activeSlot]?.id == p.id, () => _pickPart(_activeSlot, p)),
+      ],
+    );
+  }
+
+  /// Gratis kleurkeuze voor het onderdeel op deze slot: origineel, lakkleur of een kleur uit het palet.
+  Widget _partColorRow(String slot) {
+    final current = _partColors[slot];
+    Widget dot({required String tooltip, required bool selected, required VoidCallback onTap, Color? color, Gradient? gradient, Widget? child}) =>
+        Tooltip(
+          message: tooltip,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 34,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color,
+                gradient: gradient,
+                border: Border.all(color: selected ? Colors.white : Colors.white24, width: selected ? 3 : 1),
+              ),
+              child: child,
+            ),
+          ),
+        );
+    return ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        const Center(child: Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.palette_outlined, size: 20))),
+        dot(
+          tooltip: 'Originele kleur',
+          selected: current == null,
+          onTap: () => _pickPartColor(slot, null),
+          gradient: const SweepGradient(colors: [Colors.black, Colors.white, Colors.black]),
+          child: const Icon(Icons.restart_alt, size: 16, color: Colors.redAccent),
+        ),
+        dot(
+          tooltip: 'Zelfde kleur als je auto',
+          selected: current == kPartColorPaint,
+          onTap: () => _pickPartColor(slot, kPartColorPaint),
+          color: _color != null ? _hex(_color!.hex) : Colors.grey,
+          child: const Icon(Icons.directions_car, size: 16, color: Colors.white),
+        ),
+        for (final (name, hex) in kPartPalette)
+          dot(tooltip: name, selected: current == hex, onTap: () => _pickPartColor(slot, hex), color: _hex(hex)),
       ],
     );
   }

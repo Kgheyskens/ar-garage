@@ -47,6 +47,16 @@ class MockUnityBridge implements UnityBridge {
         }
         _update({'parts': parts});
         _emitState();
+      case MsgType.applyPartColor:
+        final colors = Map<String, String>.from((state.value['partColors'] as Map?) ?? const {});
+        final hex = p['hex'] as String?;
+        if (hex == null) {
+          colors.remove(p['slot']);
+        } else {
+          colors[p['slot'] as String] = hex;
+        }
+        _update({'partColors': colors});
+        _emitState();
       case MsgType.loadConfiguration:
         _update({
           'carAssetKey': p['carAssetKey'],

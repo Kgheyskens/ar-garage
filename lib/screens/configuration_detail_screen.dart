@@ -136,7 +136,9 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
                 ListTile(
                   leading: const Icon(Icons.build_outlined),
                   title: Text(kSlotLabels[slot] ?? slot),
-                  subtitle: Text(c.parts[slot] == null ? 'Standaard' : (_partsByKey[c.parts[slot]]?.name ?? c.parts[slot]!)),
+                  subtitle: Text(c.parts[slot] == null
+                      ? 'Standaard'
+                      : '${_partsByKey[c.parts[slot]]?.name ?? c.parts[slot]!}${_colorLabel(c.partColors[slot])}'),
                 ),
             ]),
           ),
@@ -180,4 +182,12 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
   }
 
   Color _hex(String hex) => Color(int.parse(hex.replaceFirst('#', ''), radix: 16) | 0xFF000000);
+
+  /// " · rood" / " · lakkleur" voor een gekozen onderdeelkleur.
+  String _colorLabel(String? value) {
+    if (value == null) return '';
+    if (value == kPartColorPaint) return ' · lakkleur';
+    final name = kPartPalette.where((e) => e.$2 == value).map((e) => e.$1).firstOrNull ?? value;
+    return ' · ${name.toLowerCase()}';
+  }
 }

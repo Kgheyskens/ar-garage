@@ -58,6 +58,12 @@ public class GarageController : MonoBehaviour
                 SendState();
                 break;
 
+            case Msg.ApplyPartColor:
+                if (current != null && Enum.TryParse<Slot>((string)p["slot"], out var colorSlot))
+                    current.SetPartColor(colorSlot, (string)p["hex"]);
+                SendState();
+                break;
+
             case Msg.SetDiorama:
                 bool on = p["on"]?.Value<bool>() ?? true;
                 foreach (var d in dioramas) if (d) d.DecorVisible = on;
@@ -65,10 +71,7 @@ public class GarageController : MonoBehaviour
 
             case Msg.LoadConfiguration:
                 SpawnCar((string)p["carAssetKey"]);
-                var hex = (string)p["colorHex"];
-                if (!string.IsNullOrEmpty(hex)) current?.ApplyColor(hex, (string)p["colorFinish"]);
-                if (p["parts"] is JObject parts)
-                    foreach (var kv in parts) ApplyPart(kv.Key, (string)kv.Value);
+                current?.LoadConfig((string)p["colorHex"], (string)p["colorFinish"], p["parts"] as JObject, p["partColors"] as JObject, catalog);
                 SendState();
                 break;
         }

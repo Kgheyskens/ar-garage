@@ -148,6 +148,46 @@ class WalletRepository {
   Future<void> reward(String uid, int amount) => _doc(uid).update({'credits': FieldValue.increment(amount)});
 }
 
+/// Ghost-rondes: je eigen beste ronde per circuit en het circuitrecord.
+class GhostRepository {
+  DocumentReference<Map<String, dynamic>> _mine(String uid, String trackId) => _db.collection('ghosts').doc('${uid}_$trackId');
+  DocumentReference<Map<String, dynamic>> _record(String trackId) => _db.collection('ghostRecords').doc(trackId);
+
+  Future<GhostRun?> mine(String uid, String trackId) async {
+    final d = await _mine(uid, trackId).get();
+    return _valid(d);
+  }
+
+  Future<GhostRun?> record(String trackId) async {
+    final d = await _record(trackId).get();
+    return _valid(d);
+  }
+
+  /// Oude ghosts (één ronde, van vóór de volledige-race-ghost) negeren.
+  GhostRun? _valid(Doc d) {
+    if (!d.exists) return null;
+    final g = GhostRun.fromDoc(d);
+    return g.laps > 0 && g.totalMs > 0 ? g : null;
+  }
+
+  /// Bewaart de race als ze sneller is dan je eigen ghost en/of het circuitrecord
+  /// (een ghost met een ander aantal rondes of een andere circuitlengte telt niet mee).
+  Future<({bool personal, bool record})> submit(GhostRun run) async {
+    Future<bool> keepBest(DocumentReference<Map<String, dynamic>> ref) => _db.runTransaction((tx) async {
+          final cur = await tx.get(ref);
+          final m = cur.data();
+          final comparable = m != null && (m['laps'] as num?)?.toInt() == run.laps && (m['lapLength'] as num?)?.toInt() == run.lapLength;
+          final curMs = (m?['totalMs'] as num?)?.toInt();
+          if (comparable && curMs != null && curMs <= run.totalMs) return false;
+          tx.set(ref, run.toMap());
+          return true;
+        });
+    final personal = await keepBest(_mine(run.uid, run.trackId));
+    final record = personal && await keepBest(_record(run.trackId));
+    return (personal: personal, record: record);
+  }
+}
+
 class RaceRepository {
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('lapTimes');
 

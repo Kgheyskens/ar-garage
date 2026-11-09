@@ -24,6 +24,23 @@ service cloud.firestore {
         || request.resource.data.get(field, []).toSet().hasAll(resource.data.get(field, []));
     }
 
+    // Ghost-races: je eigen ghost schrijf je enkel zelf; het circuitrecord mag enkel sneller worden.
+    match /ghosts/{id} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.trackId;
+    }
+    match /ghostRecords/{trackId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.trackId == trackId;
+      allow update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.trackId == trackId
+        && (request.resource.data.totalMs < resource.data.totalMs
+            || request.resource.data.laps != resource.data.laps
+            || request.resource.data.lapLength != resource.data.lapLength);
+    }
+
     match /users/{uid} {
       allow read: if signedIn();
       allow create, update: if isOwner(uid) && creditsOk()

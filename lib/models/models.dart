@@ -20,6 +20,30 @@ const kSlotLabels = {
   'tint': 'Ruiten',
 };
 
+/// Slots waarvan je de kleur zelf (gratis) kan kiezen. Verlaging en ruiten hebben geen eigen kleur.
+const kColorableSlots = {'wheels', 'spoiler', 'front', 'skirts', 'rear', 'exhaust', 'roof', 'mirrors', 'decal'};
+
+/// Gratis kleuren voor onderdelen (naam, hex). Daarnaast: "Origineel" en "Lak" (= kleur van de auto).
+const kPartPalette = [
+  ('Zwart', '#111111'),
+  ('Wit', '#F2F2F2'),
+  ('Zilver', '#B8BCC2'),
+  ('Gunmetal', '#3A3D42'),
+  ('Rood', '#E10600'),
+  ('Oranje', '#FF6A00'),
+  ('Geel', '#FFC300'),
+  ('Groen', '#1E8E3E'),
+  ('Lichtblauw', '#2E9BFF'),
+  ('Blauw', '#1F3A93'),
+  ('Paars', '#6C2BD9'),
+  ('Roze', '#FF4FA3'),
+  ('Goud', '#C9A13B'),
+  ('Brons', '#8C5A2E'),
+];
+
+/// Waarde in partColors die "zelfde kleur als de auto" betekent.
+const kPartColorPaint = 'paint';
+
 /// Startbudget van een nieuwe speler.
 const kStartCredits = 10000;
 
@@ -153,6 +177,7 @@ class Configuration {
   final String? id;
   final String userId, name, carModelId, colorId;
   final Map<String, String> parts; // slot → part assetKey
+  final Map<String, String> partColors; // slot → "#RRGGBB" of "paint" (gratis); ontbreekt = originele kleur
   final double totalPrice;
   final Stats stats;
   final bool isFavorite, isPublic;
@@ -166,6 +191,7 @@ class Configuration {
     required this.carModelId,
     required this.colorId,
     required this.parts,
+    this.partColors = const {},
     required this.totalPrice,
     required this.stats,
     this.isFavorite = false,
@@ -183,6 +209,7 @@ class Configuration {
       carModelId: m['carModelId'] ?? '',
       colorId: m['colorId'] ?? '',
       parts: Map<String, String>.from(m['parts'] ?? const {}),
+      partColors: Map<String, String>.from(m['partColors'] ?? const {}),
       totalPrice: _d(m['totalPrice']),
       stats: Stats.fromMap(m['stats']),
       isFavorite: m['isFavorite'] ?? false,
@@ -200,6 +227,7 @@ class Configuration {
         'carModelId': carModelId,
         'colorId': colorId,
         'parts': parts,
+        'partColors': partColors,
         'totalPrice': totalPrice,
         'stats': stats.toMap(),
         'isFavorite': isFavorite,
@@ -270,5 +298,52 @@ class LapTime {
         'configurationId': configurationId,
         'trackId': trackId,
         'lapMs': lapMs,
+      };
+}
+
+
+/// Een opgenomen race voor de ghost-auto (ghosts/{uid}_{trackId} en ghostRecords/{trackId}).
+/// De volledige race (alle rondes): je moet de totale tijd verslaan.
+/// samples: per 50 ms [tijd ms sinds GO, x dm, z dm, richting × 10] in coördinaten van het live-circuit.
+class GhostRun {
+  final String uid;
+  final String displayName;
+  final String trackId;
+  final int totalMs;
+  final int laps;
+  final int lapLength;
+  final List<int> samples;
+
+  const GhostRun({
+    required this.uid,
+    required this.displayName,
+    required this.trackId,
+    required this.totalMs,
+    required this.laps,
+    required this.lapLength,
+    required this.samples,
+  });
+
+  factory GhostRun.fromDoc(Doc d) {
+    final m = d.data()!;
+    return GhostRun(
+      uid: m['uid'] as String,
+      displayName: (m['displayName'] as String?) ?? '',
+      trackId: m['trackId'] as String,
+      totalMs: (m['totalMs'] as num?)?.toInt() ?? 0,
+      laps: (m['laps'] as num?)?.toInt() ?? 0,
+      lapLength: (m['lapLength'] as num?)?.toInt() ?? 0,
+      samples: List<int>.from((m['samples'] as List).map((e) => (e as num).toInt())),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'uid': uid,
+        'displayName': displayName,
+        'trackId': trackId,
+        'totalMs': totalMs,
+        'laps': laps,
+        'lapLength': lapLength,
+        'samples': samples,
       };
 }

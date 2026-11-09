@@ -94,7 +94,20 @@ MAT = {
     'inner': M('dark_inner', (0.01, 0.01, 0.01), 0.0, 0.9),
     'titanium': M('titanium', (0.38, 0.33, 0.55), 1.0, 0.25),
     'light': M('light', (1, 1, 0.95), 0.0, 0.2, emissive=[1.0, 1.0, 0.9]),
+    'light_red': M('light_red', (1, 0.08, 0.06), 0.0, 0.2, emissive=[1.0, 0.05, 0.03]),
+    'caliper_red': M('caliper_red', (0.8, 0.05, 0.06), 0.2, 0.3),
+    'caliper_yellow': M('caliper_yellow', (0.95, 0.75, 0.05), 0.2, 0.3),
 }
+# Kleur per onderdeel (gratis, gekozen in de garage): Unity kleurt elk materiaal van een onderdeel
+# BEHALVE rubber, brake_disc, dark_inner, light*, caliper*, marker en fixed_* (zie CarRig.IsFixed).
+# fixed_<x> = zelfde look als <x>, maar blijft altijd zo (bv. het witte vlak van een dambord).
+for _k in list(MAT):
+    if _k in ('rubber', 'disc', 'inner', 'light', 'light_red') or _k.startswith('caliper'):
+        continue
+    _m = MAT[_k]
+    MAT['fixed_' + _k] = PBRMaterial(name='fixed_' + _m.name, baseColorFactor=_m.baseColorFactor,
+                                     metallicFactor=_m.metallicFactor, roughnessFactor=_m.roughnessFactor,
+                                     alphaMode=_m.alphaMode, emissiveFactor=_m.emissiveFactor)
 
 
 # ------------------------------------------------------------------ bouwstenen (alles in mm)
@@ -285,14 +298,18 @@ def wheel(design, w, rim_mat, accent=None, caliper='red'):
     # velgbed + lip
     parts.append((revolve_x([(r_rim, -w / 2 + 1.0), (r_rim, xf - 0.4), (r_rim - 1.0, xf - 0.6), (r_rim - 1.0, -w / 2 + 1.2)], 64), 'inner'))
     lip_w = 2.6 if design == 'dish' else 0.9
-    parts.append((revolve_x([(r_rim - lip_w, xf), (r_rim + 0.35, xf), (r_rim + 0.35, xf - 0.8), (r_rim - lip_w, xf - 0.8)][::-1], 64), accent or rim_mat))
+    acc = ('fixed_' + accent) if accent else None
+    parts.append((revolve_x([(r_rim - lip_w, xf), (r_rim + 0.35, xf), (r_rim + 0.35, xf - 0.8), (r_rim - lip_w, xf - 0.8)][::-1], 64), acc or rim_mat))
     # spaken / velgvlak
     hub = 2.9
-    dish = {'dish': 3.6, 'mesh': 2.0, 'multi': 1.6, 'y6': 1.4, 'sport5': 1.2, 'mono7': 1.8, 'split5': 1.4}.get(design, 0.8)
+    dish = {'dish': 3.6, 'mesh': 2.0, 'multi': 1.6, 'y6': 1.4, 'sport5': 1.2, 'mono7': 1.8, 'split5': 1.4, 'centerlock': 2.2}.get(design, 0.8)
     # remschijf + klauw achter de spaken (altijd achter het diepste punt van de velg)
     back = xf - dish - 1.8
     parts.append((cyl_x([back - 1.6, 0, 0], 9.6, 1.2, 48), 'disc'))
-    parts.append((box([back - 0.6, 6.5, -5.5], [1.8, 5.0, 4.0], trimesh.transformations.rotation_matrix(math.radians(-40), [1, 0, 0])), caliper))
+    cal = {'red': 'caliper_red', 'yellow': 'caliper_yellow'}.get(caliper, caliper)
+    arc = [(math.sin(a) * r, math.cos(a) * r) for a in np.radians(np.linspace(20, 78, 12)) for r in (11.2,)]
+    arc += [(math.sin(a) * r, math.cos(a) * r) for a in np.radians(np.linspace(78, 20, 12)) for r in (6.6,)]
+    parts.append((prism(arc, back - 1.6, back + 0.6, axis='x'), cal))   # remklauw volgt de schijf
     rin, rout = hub - 0.2, r_rim - (lip_w if design == 'dish' else 0.6)
     if design == 'sport5':
         for k in range(5): parts.append((spoke(rin, rout, 3.6, 2.2, 1.6, xf - dish, xf, k * 2 * math.pi / 5), rim_mat))
@@ -306,6 +323,10 @@ def wheel(design, w, rim_mat, accent=None, caliper='red'):
             parts.append((spoke(rin, 7.5, 3.2, 2.4, 1.6, xf - dish, xf - dish * 0.35, a), rim_mat))
             for off in (-0.28, 0.28):
                 parts.append((spoke(7.2, rout, 1.7, 1.4, 1.5, xf - dish * 0.4, xf, a, off), rim_mat))
+    elif design == 'centerlock':
+        for k in range(10):
+            parts.append((spoke(rin + 0.6, rout, 2.2, 1.3, 1.5, xf - dish, xf, k * 2 * math.pi / 10, 0.06 if k % 2 else -0.06), rim_mat))
+        parts.append((cyl_x([xf - dish + 1.9, 0, 0], 3.6, 1.6, 6), acc or 'fixed_red'))     # centrale moer
     elif design == 'multi':
         for k in range(10): parts.append((spoke(rin, rout, 1.7, 1.2, 1.4, xf - dish, xf, k * 2 * math.pi / 10), rim_mat))
     elif design == 'mesh':
@@ -334,7 +355,7 @@ def wheel(design, w, rim_mat, accent=None, caliper='red'):
             parts.append((cyl_x([xf - 0.5, math.cos(a) * 7.0, math.sin(a) * 7.0], 1.1, 0.4, 16), 'inner'))
     # naafdop
     parts.append((cyl_x([xf - dish + 0.6, 0, 0], hub, 1.4, 32), rim_mat))
-    parts.append((cyl_x([xf - dish + 1.35, 0, 0], hub * 0.62, 0.2, 32), accent or 'black'))
+    parts.append((cyl_x([xf - dish + 1.35, 0, 0], hub * 0.62, 0.2, 32), acc or 'fixed_black'))
     return parts
 
 
@@ -365,16 +386,40 @@ def _tail_surface(h, z0, z1, half, zc=-99.0):
     return f
 
 
-def ducktail(mat='paint', h=4.5, z0=-104.5, z1=-92, half=31):
+def _edge_trim(f, z0, half, w=1.3, hgt=1.6):
+    """rubberen rand langs de achterkant (maakt de vorm zichtbaar, ook in lakkleur)."""
+    xs = np.linspace(-half * 0.72, half * 0.72, 45)      # enkel waar de staart echt omhoog staat
+    path = [(x, f(x, z0) - 0.4, z0 + 0.35) for x in xs]
+    return sweep([(-w / 2, -hgt / 2), (w / 2, -hgt / 2), (w / 2, hgt / 2), (-w / 2, hgt / 2)], path)
+
+
+def ducktail(mat='paint', h=7.5, z0=-104.5, z1=-91, half=31):
     """achterklep die omhoog krult; voorbij de achterrand hangt hij vrij."""
     f = _tail_surface(h, z0, z1, half)
-    return [(surface_patch(f, np.linspace(-half, half, 61), np.linspace(z0, z1, 24), 1.0), mat)]
+    return [(surface_patch(f, np.linspace(-half, half, 61), np.linspace(z0, z1, 26), 1.0), mat),
+            (_edge_trim(f, z0, half), 'rubber')]
 
 
 def whaletail():
-    h, z0, z1, half = 6.5, -105.5, -86, 30
+    h, z0, z1, half = 11.0, -106.0, -85, 31
     f = _tail_surface(h, z0, z1, half)
-    out = [(surface_patch(f, np.linspace(-half, half, 61), np.linspace(z0, z1, 28), 1.0), 'paint')]
+    out = [(surface_patch(f, np.linspace(-half, half, 61), np.linspace(z0, z1, 30), 1.0), 'paint'),
+           (_edge_trim(f, z0, half, 1.6, 2.2), 'rubber')]
+    # rooster bovenop de staart
+    for z in np.linspace(-100.5, -93.5, 6):
+        path = [(x, f(x, z) - 0.05, z) for x in np.linspace(-17, 17, 25)]
+        out.append((sweep([(-0.45, 0), (0.45, 0), (0.45, 0.45), (-0.45, 0.45)], path), 'inner'))
+    return out
+
+
+def popup_spoiler():
+    """het actieve spoilerblad van een 911: lakkleur, op twee slanke steuntjes boven het rooster."""
+    z_le, chord = -93.5, 10.5
+    y = deck(0, -99) + 8.0
+    out = [(wing(56, chord, y, z_le, 6, 0.1, 0.04), 'paint')]
+    for s in (-1, 1):
+        x = s * 15
+        out += [(m, 'fixed_matte_black') for m in strut(x, z_le - chord * 0.5, deck(x, z_le - chord * 0.5) - 0.3, z_le - chord * 0.5, y - 0.3, 3.0, 2.2, 0.9)]
     return out
 
 
@@ -463,8 +508,10 @@ def time_attack():
 
 
 def lip_spoiler():
-    path = [(x, deck(x, -103.6) + 0.5, -103.6 + 0.0004 * x * x) for x in np.linspace(-24, 24, 31)]
-    return [(sweep([(0, 0), (0, 1.8), (-0.8, 1.8), (-1.6, 0)], path), 'carbon')]
+    def zedge(x): return -101.5 + 3.6 * (x / 25) ** 2          # waar het dek naar beneden begint te lopen
+    path = [(x, deck(x, zedge(x) + 1.5) - 0.3, zedge(x)) for x in np.linspace(-26, 26, 41)]
+    # wig: vooraan vlak op het dek, achteraan 2.8 mm hoog
+    return [(sweep([(-3.5, 0), (1.2, 0), (1.4, 2.8), (0.6, 3.0)], path), 'carbon')]
 
 
 # ------------------------------------------------------------------ voorkant
@@ -497,10 +544,10 @@ def race_splitter():
 def canards():
     out = []
     for s in (-1, 1):
-        for y, ang, L in ((14.5, 10, 7.0), (19.0, 16, 5.5)):
+        for y, ang, L in ((14.0, 9, 10.0), (19.0, 15, 8.0)):
             z = (nose_z(s * 34, y) or 92)
-            pts = [(0, 0), (0, -L), (3.4, -L * 0.75), (3.6, -1.0)]          # (uit, terug) in mm
-            m = trimesh.creation.extrude_polygon(Polygon(pts), 0.5)
+            pts = [(0, 0), (0, -L), (5.6, -L * 0.7), (6.0, -1.2)]          # (uit, terug) in mm
+            m = trimesh.creation.extrude_polygon(Polygon(pts), 0.7)
             m.apply_transform(np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float)); m.invert()
             m.apply_transform(trimesh.transformations.rotation_matrix(math.radians(ang), [0, 0, 1]))
             if s < 0:
@@ -513,16 +560,21 @@ def canards():
 # ------------------------------------------------------------------ zijkant / achterkant
 def skirts(mat='paint', outx=42.6, race=False):
     out = []
-    zs = np.linspace(-42, 39, 28)
+    # profiel (x, y) van de rechterkant: tegen de dorpel aan, naar buiten en onder de auto uit
+    prof = [(37.0, 9.6), (40.3, 10.6), (outx - 0.4, 8.9), (outx, 7.6), (outx - 0.6, 5.9), (37.0, 5.9)]
     for s in (1, -1):
-        path = [(s * 39.6, 7.4, z) for z in zs]
-        sec = [(0, -0.6), (0, 2.6), (-(outx - 39.6) * s, 0.9), (-(outx - 39.6) * s, -0.6)] if s > 0 else \
-              [(0, -0.6), ((outx - 39.6), -0.6), ((outx - 39.6), 0.9), (0, 2.6)]
-        m = sweep(sec, path)
+        m = prism(prof, -43.5, 39.5, axis='z')
+        # uiteinden schuin afwerken: korter aan de buitenkant
+        v = m.vertices.copy()
+        k = np.clip((v[:, 0] - 39.0) / (outx - 39.0), 0, 1)
+        v[:, 2] = np.where(v[:, 2] > 0, v[:, 2] - 2.5 * k, v[:, 2] + 2.5 * k)
+        m.vertices = v
+        if s < 0:
+            m = mirror_x(m)
         out.append((m, mat))
         if race:
             for z in (-36, 32):
-                out.append((box([s * (outx + 0.2), 9.2, z], [2.6, 4.0, 0.5]), 'carbon'))
+                out.append((box([s * (outx + 0.6), 8.8, z], [3.4, 5.0, 0.6]), 'carbon'))
     return out
 
 
@@ -546,18 +598,33 @@ def diffuser(width=27, z0=-84, z1=-104, fins=4, fin_h=3.0, mat='carbon'):
     return out
 
 
+def rain_light():
+    out = diffuser(30, -82, -107.5, 6, 4.2)
+    out.append((box([0, 11.6, -107.3], [7.0, 2.4, 0.8]), 'fixed_matte_black'))
+    out.append((box([0, 11.6, -107.75], [6.0, 1.6, 0.2]), 'light_red'))
+    return out
+
+
 def exhaust(layout, mat='chrome'):
     out = []
-    tips = {'dual': [(-20, 2.4)], 'quad': [(-24, 1.9), (-16, 1.9)],
-            'center': [(-3.3, 2.6)], 'titanium': [(-20, 2.6)]}[layout]
-    for x, r in tips:
+    # (x, straal, ovaal-factor in x)
+    tips = {'dual': [(22.5, 2.9, 1.65)], 'quad': [(20.0, 2.45, 1.0), (25.2, 2.45, 1.0)],
+            'center': [(3.4, 2.7, 1.0)], 'titanium': [(22.5, 3.2, 1.55)]}[layout]
+    for x, r, ov in tips:
         for sx in (1, -1):
             # uitlaatpijp met opgerolde rand, binnenin donker
             prof = [(r * 0.82, -101.0), (r, -101.0), (r, -107.6), (r + 0.25, -108.1), (r + 0.1, -108.6), (r * 0.82, -108.3)]
             m = trimesh.creation.revolve(np.array([[pr, pz] for pr, pz in prof]), sections=48)
+            m.apply_scale([ov, 1, 1])
             m.apply_translation([sx * x, 12.3, 0])
             out.append((m, mat))
-            out.append((cyl_z([sx * x, 12.3, -106.0], r * 0.8, 4.0, 32), 'inner'))
+            c = cyl_z([0, 0, -106.0], r * 0.8, 4.0, 32); c.apply_scale([ov, 1, 1]); c.apply_translation([sx * x, 12.3, 0])
+            out.append((c, 'inner'))
+    if layout == 'center':
+        # standaarduitlaten wegwerken achter een zwarte plaat in de bumper
+        for sx in (1, -1):
+            c = cyl_z([0, 0, -106.6], 2.75, 0.6, 40); c.apply_scale([1.65, 1, 1]); c.apply_translation([sx * 22.5, 12.3, 0])
+            out.append((c, 'fixed_matte_black'))
     return out
 
 
@@ -569,9 +636,9 @@ def roof_scoop():
     def f(x, z):
         t = np.clip((z + 16) / 20, 0, 1)        # loopt op naar voren
         e = max(0.0, 1 - (abs(x) / 9.5) ** 4)
-        return roof_y(x, z) + 0.2 + 3.6 * t ** 0.8 * e
+        return roof_y(x, z) + 0.2 + 5.6 * t ** 0.8 * e
     out = [(surface_patch(f, np.linspace(-9.5, 9.5, 21), np.linspace(-16, 4, 20), 0.8), 'paint')]
-    out.append((box([0, roof_y(0, 4) + 2.0, 4.2], [15.5, 3.0, 0.4]), 'inner'))
+    out.append((box([0, roof_y(0, 4) + 3.0, 4.2], [16.5, 4.8, 0.4]), 'inner'))
     return out
 
 
@@ -595,8 +662,8 @@ def roof_box():
     out = roof_rack()
     y0 = max(roof_y(0, -21), roof_y(0, -1)) + 4.1
     m = trimesh.creation.capsule(height=30, radius=1.0, count=[24, 12])
-    m.apply_scale([13, 3.6, 1.0])
-    m.apply_translation([0, y0 + 3.6, -12])
+    m.apply_scale([14.5, 4.4, 1.12])
+    m.apply_translation([0, y0 + 4.4, -12])
     out.append((m, 'black'))
     return out
 
@@ -610,6 +677,22 @@ def light_bar():
         out.append((box([-15 + k * 10, y, z + 1.25], [7.2, 1.8, 0.2]), 'light'))
     for s in (-1, 1):
         out.append((box([s * 18, (y + roof_y(s * 18, z)) / 2, z - 0.5], [1.2, y - roof_y(s * 18, z), 1.6]), 'matte_black'))
+    return out
+
+
+def vortex_generators():
+    """rij kleine vinnen achteraan op het dak (zoals op rally- en GT-auto's)."""
+    out = []
+    z0 = -30
+    for k in range(9):
+        x = -20 + k * 5
+        pts = [(0, 0), (-5.0, 0), (-4.2, 2.6)]
+        m = trimesh.creation.extrude_polygon(Polygon(pts), 0.6)
+        m.apply_transform(np.array([[0, 0, 1, 0], [0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1]], float)); m.invert()
+        m.apply_transform(trimesh.transformations.rotation_matrix(math.radians(14 if k % 2 else -14), [0, 1, 0]))
+        m.apply_translation([x - 0.3, roof_y(x, z0) - 0.3, z0 + 2.5])
+        m.fix_normals()
+        out.append((m, 'carbon'))
     return out
 
 
@@ -651,20 +734,20 @@ def region(select, lift):
 def stripes(mat, x0, x1):
     out = []
     for s in ((1, -1) if x0 > 0 else (1,)):
-        rough = region(lambda c, n: (c[:, 0] * s >= x0 - 1.5) & (c[:, 0] * s <= x1 + 1.5) & (n[:, 1] > 0.2), 0.15)
+        rough = region(lambda c, n: (c[:, 0] * s >= x0 - 7) & (c[:, 0] * s <= x1 + 7) & (n[:, 1] > 0.2), 0.15)
         planes = [([s * x0, 0, 0], [s, 0, 0]), ([s * x1, 0, 0], [-s, 0, 0])] if x0 > 0 else [([-x1, 0, 0], [1, 0, 0]), ([x1, 0, 0], [-1, 0, 0])]
         out.append((cut(rough, planes), mat))
     return out
 
 
 def side_band(mat, y0=13.5, y1=17.0):
-    rough = region(lambda c, n: (c[:, 1] > y0 - 1.5) & (c[:, 1] < y1 + 1.5) & (np.abs(n[:, 0]) > 0.5) & (np.abs(c[:, 2]) < 100), 0.15)
+    rough = region(lambda c, n: (c[:, 1] > y0 - 6) & (c[:, 1] < y1 + 6) & (np.abs(n[:, 0]) > 0.5) & (np.abs(c[:, 2]) < 100), 0.15)
     return [(cut(rough, [([0, y0, 0], [0, 1, 0]), ([0, y1, 0], [0, -1, 0])]), mat)]
 
 
 def checker_hood(cell=6.0):
-    rough = region(lambda c, n: (c[:, 2] > 46) & (c[:, 2] < 103) & (n[:, 1] > 0.5) & (np.abs(c[:, 0]) < 36), 0.15)
-    rough = cut(rough, [([0, 0, 48], [0, 0, 1]), ([-34, 0, 0], [1, 0, 0]), ([34, 0, 0], [-1, 0, 0])])
+    rough = region(lambda c, n: (c[:, 2] > 42) & (c[:, 2] < 100) & (n[:, 1] > 0.7) & (np.abs(c[:, 0]) < 32), 0.15)
+    rough = cut(rough, [([0, 0, 48], [0, 0, 1]), ([0, 0, 96], [0, 0, -1]), ([-30, 0, 0], [1, 0, 0]), ([30, 0, 0], [-1, 0, 0])])
     black, white = [], []
     for i in range(-6, 6):
         for j in range(8, 18):
@@ -672,15 +755,32 @@ def checker_hood(cell=6.0):
             piece = cut(rough, [([x0, 0, 0], [1, 0, 0]), ([x0 + cell, 0, 0], [-1, 0, 0]), ([0, 0, z0], [0, 0, 1]), ([0, 0, z0 + cell], [0, 0, -1])])
             if len(piece.faces):
                 (black if (i + j) % 2 == 0 else white).append(piece)
-    return [(trimesh.util.concatenate(black), 'black'), (trimesh.util.concatenate(white), 'white')]
+    return [(trimesh.util.concatenate(black), 'black'), (trimesh.util.concatenate(white), 'fixed_white')]
+
+
+def two_tone(mat='black', y1=20.5):
+    """onderkant van de flanken in een tweede kleur (tot de wielkasten), exact afgesneden op y1."""
+    rough = region(lambda c, n: (c[:, 1] < y1 + 6) & (c[:, 1] > 5) & (np.abs(n[:, 0]) > 0.45) & (np.abs(c[:, 2]) < 104), 0.12)
+    return [(cut(rough, [([0, y1, 0], [0, -1, 0])]), mat)]
+
+
+def tow_hook():
+    """rode sleeplus aan de voorbumper (racedetail)."""
+    x, y = -26, 9.6
+    z = (nose_z(x, y) or 99) - 1.0
+    ring = trimesh.creation.torus(major_radius=2.6, minor_radius=0.55, major_sections=32, minor_sections=10)
+    ring.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [0, 1, 0]))
+    ring.apply_translation([x, y - 2.6, z + 1.2])
+    strap = box([x, y + 0.2, z + 0.4], [2.6, 3.0, 2.2])
+    return [(ring, 'red'), (strap, 'red')]
 
 
 def door_roundel():
     out = []
     for s in (1, -1):
-        for r, mat, lift in ((10.5, 'white', 0.15), (7.5, 'black', 0.3)):
-            rough = region(lambda c, n, s=s, r=r: (np.sign(c[:, 0]) == s) & (np.abs(n[:, 0]) > 0.6) &
-                           (((c[:, 1] - 27) ** 2 + (c[:, 2] + 2) ** 2) < (r + 1.5) ** 2), lift)
+        for r, mat, lift in ((10.5, 'white', 0.15), (7.5, 'fixed_black', 0.3)):
+            rough = region(lambda c, n, s=s, r=r: (np.sign(c[:, 0]) == s) & (np.abs(n[:, 0]) > 0.4) &
+                           (((c[:, 1] - 27) ** 2 + (c[:, 2] + 2) ** 2) < (r + 9) ** 2), lift)
             planes = []
             for k in range(28):   # cirkel als 28-hoek: exact bijgesneden, weinig driehoeken
                 a = k * 2 * math.pi / 28
@@ -706,10 +806,13 @@ PARTS = [
     ('wheels_fan_white', 'wheels', 'Turbo Fan · wit', 1900, S(3, 4, 2), lambda: wheel_set('fan', 'black', caliper='red')),
     ('wheels_dish_chrome', 'wheels', 'Deep Dish · chroom', 2600, S(5, -1, 2), lambda: wheel_set('dish', 'black', 'chrome')),
     ('wheels_aero_carbon', 'wheels', 'Aero disc · carbon', 3400, S(4, 7, 4), lambda: wheel_set('aero', 'carbon', 'red')),
+    ('wheels_centerlock_black', 'wheels', 'Centerlock · satijnzwart', 3100, S(6, 1, 4), lambda: wheel_set('centerlock', 'matte_black', 'red')),
     ('wheels_offroad', 'wheels', 'Offroad + noppenbanden', 1500, S(10, -8, -2), lambda: wheel_set('offroad', 'white', caliper='disc')),
     # spoilers
     ('spoiler_lip', 'spoiler', 'Lip spoiler · carbon', 450, S(2, 1, 0), lambda: {'Spoiler': lip_spoiler()}),
     ('spoiler_ducktail', 'spoiler', 'Ducktail', 700, S(4, 0, 0), lambda: {'Spoiler': ducktail()}),
+    ('spoiler_ducktail_carbon', 'spoiler', 'Ducktail · carbon', 1000, S(4, 0, 1), lambda: {'Spoiler': ducktail('carbon')}),
+    ('spoiler_popup', 'spoiler', 'Pop-up spoiler', 1100, S(5, 0, 0), lambda: {'Spoiler': popup_spoiler()}),
     ('spoiler_whaletail', 'spoiler', 'Whale tail', 1200, S(6, -1, 0), lambda: {'Spoiler': whaletail()}),
     ('spoiler_gtwing', 'spoiler', 'GT-vleugel · carbon', 2200, S(10, -3, 0), lambda: {'Spoiler': gt_wing('carbon', 16, chord=12)}),
     ('spoiler_swanneck', 'spoiler', 'Swan neck-vleugel', 2900, S(12, -3, 0), lambda: {'Spoiler': gt_wing('carbon', 17, swan=True)}),
@@ -718,6 +821,7 @@ PARTS = [
     ('front_lip_carbon', 'front', 'Frontlip · carbon', 600, S(2, 1, 0), lambda: {'Front': front_lip()}),
     ('front_lip_paint', 'front', 'Frontlip · in lakkleur', 500, S(2, 1, 0), lambda: {'Front': front_lip('paint')}),
     ('front_splitter_race', 'front', 'Race-splitter', 1500, S(6, -1, 0), lambda: {'Front': race_splitter()}),
+    ('front_towhook', 'front', 'Frontlip + sleeplus', 900, S(2, 1, 0), lambda: {'Front': front_lip() + tow_hook()}),
     ('front_canards', 'front', 'Canards', 800, S(4, -1, 0), lambda: {'Front': canards() + front_lip()}),
     # sideskirts
     ('skirts_paint', 'skirts', 'Sideskirts · in lakkleur', 650, S(1, 1, 0), lambda: {'Skirts': skirts('paint')}),
@@ -728,8 +832,9 @@ PARTS = [
     ('diffuser_race', 'rear', 'Diffuser · race', 1600, S(6, 0, 0), lambda: {'Diffuser': diffuser(30, -82, -107.5, 6, 4.2)}),
     ('diffuser_gloss', 'rear', 'Diffuser · hoogglans zwart', 900, S(3, 1, 0), lambda: {'Diffuser': diffuser(27, -84, -105, 4, 3.0, 'black')}),
     # uitlaten
+    ('diffuser_rainlight', 'rear', 'Race-diffuser + regenlicht', 2000, S(6, 0, 0), lambda: {'Diffuser': rain_light()}),
     ('exhaust_dual_chrome', 'exhaust', 'Dubbele uitlaat · chroom', 600, S(0, 2, 3), lambda: {'Exhaust': exhaust('dual')}),
-    ('exhaust_quad', 'exhaust', 'Vierdubbele uitlaat', 1100, S(0, 3, 5), lambda: {'Exhaust': exhaust('quad', 'black')}),
+    ('exhaust_quad', 'exhaust', 'Vierdubbele uitlaat', 1100, S(0, 3, 5), lambda: {'Exhaust': exhaust('quad', 'gunmetal')}),
     ('exhaust_center', 'exhaust', 'Center-exit', 1300, S(0, 3, 6), lambda: {'Exhaust': exhaust('center', 'silver')}),
     ('exhaust_titanium', 'exhaust', 'Titanium race-uitlaat', 1900, S(0, 4, 7), lambda: {'Exhaust': exhaust('titanium', 'titanium')}),
     # dak
@@ -737,6 +842,7 @@ PARTS = [
     ('roof_rack', 'roof', 'Dakdragers', 350, S(0, -3, -1), lambda: {'Roof': roof_rack()}),
     ('roof_box', 'roof', 'Dakkoffer', 650, S(0, -7, -3), lambda: {'Roof': roof_box()}),
     ('roof_lightbar', 'roof', 'Lightbar', 750, S(0, -2, 0), lambda: {'Roof': light_bar()}),
+    ('roof_vortex', 'roof', 'Vortex-generatoren', 600, S(1, 0, 0), lambda: {'Roof': vortex_generators()}),
     ('roof_sharkfin', 'roof', 'Shark fin-antenne', 200, S(0, 0, 0), lambda: {'Roof': shark_fin()}),
     # spiegels
     ('mirrors_carbon', 'mirrors', 'Spiegelkappen · carbon', 480, S(0, 1, 1), lambda: {'Mirrors': mirror_caps('carbon')}),
@@ -749,6 +855,7 @@ PARTS = [
     ('decal_side_white', 'decal', 'Zijbelijning · wit', 280, S(), lambda: {'Decal': side_band('white')}),
     ('decal_side_gold', 'decal', 'Zijbelijning · goud', 380, S(), lambda: {'Decal': side_band('gold')}),
     ('decal_checker_hood', 'decal', 'Dambord-motorkap', 450, S(), lambda: {'Decal': checker_hood()}),
+    ('decal_twotone', 'decal', 'Tweekleur (onderkant)', 650, S(), lambda: {'Decal': two_tone()}),
     ('decal_roundel', 'decal', 'Startnummer-rondjes', 250, S(), lambda: {'Decal': door_roundel()}),
     # verlaging (geen mesh: een markering die Unity leest; drop in meter)
     ('stance_lowered', 'stance', 'Verlaagd (-30 mm)', 800, S(4, 1, 0), lambda: {'SF_stance_-0.0014': []}),

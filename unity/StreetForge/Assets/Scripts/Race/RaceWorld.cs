@@ -78,6 +78,14 @@ public class RaceWorld : MonoBehaviour
     float telemetryTimer;
     Coroutine countdown;
 
+    // geluid en ghost
+    RaceAudio sound;
+    readonly GhostCar ghost = new();
+    int[] ghostData;
+    Color ghostTint = new(0.45f, 0.8f, 1f);
+    float lastSlip;
+    float ghostClock;   // tijd sinds GO, loopt na de finish verder zodat de ghost ook uitrijdt
+
     // sfeer van de AR-modus, om terug te zetten
     bool savedFog;
     Color savedAmbient;
@@ -106,6 +114,14 @@ public class RaceWorld : MonoBehaviour
                 break;
             case Msg.Steer:
                 input = new Vector2(p["x"]?.Value<float>() ?? 0, p["y"]?.Value<float>() ?? 0);
+                break;
+            case Msg.LoadGhost:
+                ghostData = (p["samples"] as JArray)?.ToObject<int[]>();
+                // opgenomen op een circuit met een andere lengte? Dan klopt het pad niet meer
+                var gl = p["lapLength"]?.Value<int>();
+                if (gl.HasValue && gl.Value != Mathf.RoundToInt(lapLength)) ghostData = null;
+                if (ColorUtility.TryParseHtmlString((string)p["colorHex"] ?? "", out var gc)) ghostTint = gc;
+                if (phase != Phase.Off) LoadGhost();
                 break;
         }
     }
@@ -179,6 +195,8 @@ public class RaceWorld : MonoBehaviour
         chaseCam.gameObject.SetActive(true);
         chaseCam.target = car;
         chaseCam.StartIntro(2.4f);
+        LoadGhost();
+        if (sound != null) sound.engineOn = true;
 
         savedFog = RenderSettings.fog;
         savedAmbient = RenderSettings.ambientLight;
@@ -221,6 +239,8 @@ public class RaceWorld : MonoBehaviour
         if (live != null) live.gameObject.SetActive(false);
         if (car != null) Destroy(car.gameObject);
         car = null;
+        ghost.Clear();
+        if (sound != null) sound.engineOn = false;
         if (chaseCam != null) chaseCam.gameObject.SetActive(false);
         if (arCamera != null) arCamera.enabled = true;
         RenderSettings.fog = savedFog;
@@ -241,6 +261,7 @@ public class RaceWorld : MonoBehaviour
         cam.backgroundColor = skyColor;
         chaseCam = go.AddComponent<ChaseCamera>();
         chaseCam.carLength = carLength;
+        sound = go.AddComponent<RaceAudio>();
         go.SetActive(false);
     }
 
@@ -260,11 +281,7 @@ public class RaceWorld : MonoBehaviour
             var rig = go.GetComponent<CarRig>();
             if (rig != null)
             {
-                if (!string.IsNullOrEmpty(cfg.colorHex)) rig.ApplyColor(cfg.colorHex, cfg.finish);
-                if (cfg.parts != null)
-                    foreach (var kv in cfg.parts)
-                        if (System.Enum.TryParse<Slot>(kv.Key, out var slot))
-                            rig.ApplyPart(slot, catalog.Part((string)kv.Value), (string)kv.Value);
+                rig.LoadConfig(cfg.colorHex, cfg.finish, cfg.parts, cfg.partColors, catalog);
             }
         }
         else
@@ -293,6 +310,14 @@ public class RaceWorld : MonoBehaviour
         live.SetLights(0);
     }
 
+    void LoadGhost()
+    {
+        ghost.Clear();
+        if (ghostData == null || ghostData.Length < 8 || live == null) return;
+        var prefab = catalog != null ? catalog.Car(poster.Config.carKey) : null;
+        ghost.Load(ghostData, prefab, live.transform, carLength, ghostTint);
+    }
+
     // ------------------------------------------------------------------ race
 
     void StartRace(int laps)
@@ -315,11 +340,14 @@ public class RaceWorld : MonoBehaviour
         for (int k = 1; k <= 5; k++)
         {
             live.SetLights(k);
+            if (sound != null) sound.Beep(false);
             FlutterBridge.Send(Msg.RaceCountdown, new { lights = k, go = false });
             yield return new WaitForSeconds(0.8f);
         }
         yield return new WaitForSeconds(Random.Range(0.3f, 1.2f));
         live.SetLights(0);
+        if (sound != null) sound.Beep(true);
+        ghost.StartRecording();
         FlutterBridge.Send(Msg.RaceCountdown, new { lights = 0, go = true });
         lapsDone = 0;
         raceTime = 0;
@@ -339,16 +367,34 @@ public class RaceWorld : MonoBehaviour
         {
             raceTime += dt;
             Drive(dt, input);
+            // ghost = de hele race (alle rondes), niet één ronde
+            ghostClock = raceTime;
+            ghost.Record(raceTime, car.localPosition, heading);
             UpdateProgress();
+            ghost.Play(ghostClock);
+        }
+        else if (phase == Phase.Countdown || phase == Phase.Grid || phase == Phase.Intro)
+        {
+            ghost.Play(0);
         }
         else if (phase == Phase.Finished)
         {
             // uitrollen na de finish: rustig afremmen tot stilstand, rechtdoor, nooit achteruit
             speed = Mathf.MoveTowards(speed, 0f, 9f * dt);
             Drive(dt, Vector2.zero);
+            ghostClock += dt;
+            ghost.Play(ghostClock);
         }
 
         wheels?.Spin(speed, dt);
+        if (sound != null)
+        {
+            float vMaxNow = Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f);
+            sound.speed01 = Mathf.Abs(speed) / vMaxNow;
+            // op de grid mag je al optoeren
+            sound.throttle = phase == Phase.Racing || phase == Phase.Countdown ? Mathf.Max(0, input.y) : 0f;
+            sound.slip = lastSlip;
+        }
         if (chaseCam != null) chaseCam.speed01 = Mathf.Clamp01(speed / Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f));
 
         telemetryTimer -= dt;
@@ -361,6 +407,8 @@ public class RaceWorld : MonoBehaviour
                 kmh = Mathf.RoundToInt(Mathf.Abs(speed) * 3.6f),
                 u = Round(lp.x / live.Scale),
                 v = Round(lp.z / live.Scale),
+                gu = ghost.PosterPos(live.Scale)?.x,
+                gv = ghost.PosterPos(live.Scale)?.y,
             });
         }
     }
@@ -390,12 +438,16 @@ public class RaceWorld : MonoBehaviour
             speed += throttle * (speed > 0.5f ? brakeDecel : acc * 0.5f) * dt;   // remmen, daarna achteruit
         speed -= speed * rollingDrag * dt;
         if (speed > limit) speed = Mathf.MoveTowards(speed, limit, (surface == Surface.Gravel ? 22f : 12f) * dt);
+        if (sound != null)
+            sound.rumble = surface == Surface.Road ? 0f : (surface == Surface.Kerb ? 0.6f : 0.9f) * Mathf.Clamp01(Mathf.Abs(speed) / 15f);
         speed = Mathf.Max(speed, -9f);
 
         steer = Mathf.Lerp(steer, Mathf.Clamp(inp.x, -1f, 1f), 1f - Mathf.Exp(-steerSmoothing * dt));
         float v = Mathf.Abs(speed) / vMax;
         float steerCurve = Mathf.Clamp01(Mathf.Abs(speed) / (vMax * 0.12f)) * Mathf.Lerp(1f, 0.42f, v);
         heading += steer * maxSteer * steerCurve * Mathf.Sign(speed) * dt;
+        // bandengepiep: hard sturen bij hoge snelheid, of hard remmen
+        lastSlip = Mathf.Clamp01(Mathf.Abs(steer) * Mathf.Clamp01((v - 0.35f) * 2.2f) + (throttle < -0.5f && v > 0.3f ? 0.5f : 0f));
 
         var fwd = Quaternion.Euler(0, heading, 0) * Vector3.forward;
         var pos = car.localPosition + fwd * speed * dt;
@@ -410,6 +462,7 @@ public class RaceWorld : MonoBehaviour
             var along = path.Direction(nearest) * Mathf.Sign(Vector3.Dot(fwd, path.Direction(nearest)));
             var newFwd = Vector3.Slerp(fwd, along, 0.4f);
             heading = Mathf.Atan2(newFwd.x, newFwd.z) * Mathf.Rad2Deg;
+            if (sound != null && Mathf.Abs(speed) > 6f) sound.Thud(Mathf.Abs(speed) / vMax);
             speed *= 0.6f;
         }
         pos.y = 0;
@@ -436,8 +489,8 @@ public class RaceWorld : MonoBehaviour
             lapsDone++;
             float lap = raceTime - lapStart;
             lapStart = raceTime;
-            bestLap = Mathf.Min(bestLap, lap);
             int ms = Mathf.RoundToInt(lap * 1000);
+            bestLap = Mathf.Min(bestLap, lap);
             Debug.Log($"[Race] ronde {lapsDone}: {ms} ms");
             FlutterBridge.Send(Msg.LapCompleted, new { lap = lapsDone, ms });
             if (lapsDone >= lapsTotal)
@@ -449,6 +502,14 @@ public class RaceWorld : MonoBehaviour
                 {
                     totalMs = Mathf.RoundToInt(raceTime * 1000),
                     bestLapMs = Mathf.RoundToInt(bestLap * 1000),
+                });
+                // de volledige race als ghost; Flutter bewaart ze als ze sneller is dan je vorige
+                FlutterBridge.Send(Msg.GhostRecorded, new
+                {
+                    totalMs = Mathf.RoundToInt(raceTime * 1000),
+                    laps = lapsTotal,
+                    lapLength = Mathf.RoundToInt(lapLength),
+                    samples = ghost.TakeRecording(),
                 });
             }
         }

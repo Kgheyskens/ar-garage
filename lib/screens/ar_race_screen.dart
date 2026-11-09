@@ -57,6 +57,15 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   RaceReward? _reward;
   int _kmh = 0;
   Offset? _carUV; // positie van de auto in postercoördinaten (minimap)
+  Offset? _ghostUV;
+  // ghost: tegen je eigen record of tegen het circuitrecord
+  GhostRun? _myGhost, _recordGhost;
+  String _ghostMode = 'record'; // record | mine | off
+  GhostRun? get _ghost => switch (_ghostMode) {
+        'record' => _recordGhost ?? _myGhost,
+        'mine' => _myGhost,
+        _ => null,
+      };
   List<Offset> _trackUV = const [];
   final Stopwatch _lapWatch = Stopwatch();
   Timer? _ticker;
@@ -83,6 +92,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     final uid = Services.auth.currentUser!.uid;
     await Services.wallet.ensure(uid);
     _prevBestMs = (await Services.race.myBestLaps(uid).first)[track.id];
+    _myGhost = await Services.ghosts.mine(uid, track.id);
+    _recordGhost = await Services.ghosts.record(track.id);
+    if (_recordGhost == null) _ghostMode = _myGhost != null ? 'mine' : 'off';
     if (!mounted) return;
 
     setState(() {
@@ -99,6 +111,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       'colorHex': color?.hex,
       'colorFinish': color?.finish,
       'parts': config.parts,
+      'partColors': config.partColors,
       'stats': config.stats.toMap(),
     });
     _scene.start();
@@ -144,6 +157,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           _phase = _Phase.countdown;
           _lights = 0;
         });
+        _sendGhost();
         _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
       case MsgType.raceCountdown:
         final go = p['go'] == true;
@@ -167,6 +181,10 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         _kmh = (p['kmh'] as num?)?.toInt() ?? 0;
         final u = (p['u'] as num?)?.toDouble(), v = (p['v'] as num?)?.toDouble();
         if (u != null && v != null) _carUV = Offset(u, v);
+        final gu = (p['gu'] as num?)?.toDouble(), gv = (p['gv'] as num?)?.toDouble();
+        _ghostUV = gu != null && gv != null ? Offset(gu, gv) : null;
+      case MsgType.ghostRecorded:
+        _saveGhost(p);
       case MsgType.lapCompleted:
         final ms = (p['ms'] as num).toInt();
         setState(() => _laps.add(ms));
@@ -189,6 +207,38 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         Services.wallet.reward(Services.auth.currentUser!.uid, reward.total).catchError((e) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Beloning niet bewaard: $e')));
         });
+    }
+  }
+
+  void _sendGhost() {
+    final g = _ghost;
+    _bridge.send(UnityMessage(MsgType.loadGhost, g == null
+        ? {'samples': <int>[]}
+        : {'samples': g.samples, 'lapLength': g.lapLength, 'colorHex': g.uid == Services.auth.currentUser?.uid ? '#7FD1FF' : '#FFD54F'}));
+  }
+
+  Future<void> _saveGhost(Map<String, dynamic> p) async {
+    final user = Services.auth.currentUser!;
+    final run = GhostRun(
+      uid: user.uid,
+      displayName: user.displayName ?? '',
+      trackId: _track!.id,
+      totalMs: (p['totalMs'] as num).toInt(),
+      laps: (p['laps'] as num?)?.toInt() ?? 0,
+      lapLength: (p['lapLength'] as num?)?.toInt() ?? 0,
+      samples: List<int>.from((p['samples'] as List).map((e) => (e as num).toInt())),
+    );
+    try {
+      final r = await Services.ghosts.submit(run);
+      if (r.personal) _myGhost = run;
+      if (r.record) {
+        _recordGhost = run;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🏆 Nieuw circuitrecord! Jouw race is nu de ghost om te verslaan.')));
+        }
+      }
+    } catch (e) {
+      debugPrint('ghost niet bewaard: $e');
     }
   }
 
@@ -236,6 +286,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       _bestLapMs = null;
       _reward = null;
     });
+    _sendGhost();
     _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
   }
 
@@ -343,6 +394,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                   Text(_track?.name ?? '', style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 4),
                   Text('${_config?.name} · ${_track?.laps} rondes'),
+                  const SizedBox(height: 10),
+                  _ghostPicker(),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -358,6 +411,29 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           ),
         ),
       );
+
+  Widget _ghostPicker() {
+    String fmt(GhostRun? g) => g == null ? '—' : formatLap(g.totalMs);
+    return Column(children: [
+      Text('Race tegen een ghost (totale racetijd)', style: Theme.of(context).textTheme.labelMedium),
+      const SizedBox(height: 6),
+      SegmentedButton<String>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: 'record', enabled: _recordGhost != null, label: Text('Record ${fmt(_recordGhost)}')),
+          ButtonSegment(value: 'mine', enabled: _myGhost != null, label: Text('Ik ${fmt(_myGhost)}')),
+          const ButtonSegment(value: 'off', label: Text('Uit')),
+        ],
+        selected: {_ghostMode},
+        onSelectionChanged: (v) => setState(() => _ghostMode = v.first),
+      ),
+      if (_ghostMode == 'record' && _recordGhost != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text('Circuitrecord van ${_recordGhost!.displayName}', style: Theme.of(context).textTheme.bodySmall),
+        ),
+    ]);
+  }
 
   Widget _rotatePrompt() => Positioned.fill(
         child: ColoredBox(
@@ -443,6 +519,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text('RONDE $lapNow/${track.laps}',
                         style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                    if (_ghost != null)
+                      Text('👻 ${_ghost!.displayName.isEmpty ? 'ghost' : _ghost!.displayName} ${formatLap(_ghost!.totalMs)}',
+                          style: const TextStyle(color: Color(0xFF7FD1FF), fontSize: 12)),
                     Text(formatLap(_lapWatch.elapsedMilliseconds),
                         style: const TextStyle(
                             color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()])),
@@ -458,7 +537,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                     _glass(SizedBox(
                       width: 150,
                       height: 104,
-                      child: CustomPaint(painter: _MinimapPainter(_trackUV, _carUV)),
+                      child: CustomPaint(painter: _MinimapPainter(_trackUV, _carUV, _ghostUV)),
                     )),
                   if (_laps.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -583,10 +662,11 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
 
 /// Minimap: het circuit (postercoördinaten, v naar boven) en een rode stip voor de auto.
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.track, this.car);
+  _MinimapPainter(this.track, this.car, this.ghost);
 
   final List<Offset> track;
   final Offset? car;
+  final Offset? ghost;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -617,6 +697,9 @@ class _MinimapPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round);
     final start = map(track.first);
     canvas.drawCircle(start, 3, Paint()..color = Colors.white);
+    if (ghost != null) {
+      canvas.drawCircle(map(ghost!), 4.5, Paint()..color = const Color(0xCC7FD1FF));
+    }
     if (car != null) {
       final c = map(car!);
       canvas.drawCircle(c, 6, Paint()..color = Colors.black);

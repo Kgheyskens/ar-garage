@@ -7,6 +7,7 @@ public static class Msg
     public const string LoadModel = "loadModel";
     public const string ApplyColor = "applyColor";
     public const string ApplyPart = "applyPart";
+    public const string ApplyPartColor = "applyPartColor";
     public const string LoadConfiguration = "loadConfiguration";
     public const string StartRace = "startRace";
     public const string Steer = "steer";
@@ -23,6 +24,8 @@ public static class Msg
     public const string LiveReady = "liveReady";
     public const string SetDiorama = "setDiorama";
     public const string CarLoaded = "carLoaded";
+    public const string LoadGhost = "loadGhost";
+    public const string GhostRecorded = "ghostRecorded";
     public const string RaceCountdown = "raceCountdown";
     public const string RaceTelemetry = "raceTelemetry";
 }

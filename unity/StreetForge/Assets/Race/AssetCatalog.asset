@@ -30,10 +30,14 @@ MonoBehaviour:
     prefab: {fileID: 5838762493551008930, guid: e4d9119858b40a146a48ca5f0815a38f, type: 3}
   - assetKey: decal_stripes_white
     prefab: {fileID: 7687720490200236060, guid: 4dadd5ec3d7da674b847e03b126bb440, type: 3}
+  - assetKey: decal_twotone
+    prefab: {fileID: 5838762493551008930, guid: c04c79ce007ca2946b9fd95a0cf06cb5, type: 3}
   - assetKey: diffuser_gloss
     prefab: {fileID: -4000423093848195508, guid: c7087b0e95980eb4385107ff57ee8710, type: 3}
   - assetKey: diffuser_race
     prefab: {fileID: 7198823796170051827, guid: 9f90b4db7f8f79f4eb4a680b0cd13d67, type: 3}
+  - assetKey: diffuser_rainlight
+    prefab: {fileID: 2107409826236812522, guid: 814d78e0a9d727341a9ac86567134f1b, type: 3}
   - assetKey: diffuser_street
     prefab: {fileID: 7198823796170051827, guid: ce36074257fe38145916ea817bc08c1e, type: 3}
   - assetKey: exhaust_center
@@ -52,6 +56,8 @@ MonoBehaviour:
     prefab: {fileID: 7644280605456508895, guid: f0411ce140ec0a844957d59fd0e1faaa, type: 3}
   - assetKey: front_splitter_race
     prefab: {fileID: 2107409826236812522, guid: 77703089dfe74634592667836d2284ab, type: 3}
+  - assetKey: front_towhook
+    prefab: {fileID: 2107409826236812522, guid: 0af0555b02a0b7044bafb00cf36d3fec, type: 3}
   - assetKey: mirrors_black
     prefab: {fileID: -1772675745566320018, guid: e8c26d8cd85c53b43a261c26f6d7eead, type: 3}
   - assetKey: mirrors_carbon
@@ -68,6 +74,8 @@ MonoBehaviour:
     prefab: {fileID: 2107409826236812522, guid: 37ae8ecdc86369e4c822b11673fe4646, type: 3}
   - assetKey: roof_sharkfin
     prefab: {fileID: -7101126314176874659, guid: 28786b3837987a84bbf5076130789a60, type: 3}
+  - assetKey: roof_vortex
+    prefab: {fileID: 7196780272694546475, guid: 92d7c3c94c8b79b46b0f141ea60de418, type: 3}
   - assetKey: skirts_carbon
     prefab: {fileID: 323448317092228616, guid: 065ad42f30a587a4a8fe0fd1ca7d7e20, type: 3}
   - assetKey: skirts_paint
@@ -75,11 +83,15 @@ MonoBehaviour:
   - assetKey: skirts_race
     prefab: {fileID: 323448317092228616, guid: a46b23e7094d6424dab5e3b1b44a3dff, type: 3}
   - assetKey: spoiler_ducktail
-    prefab: {fileID: -7246561570769367911, guid: fad79fe159e39f94ba56ff496944141f, type: 3}
+    prefab: {fileID: 2107409826236812522, guid: fad79fe159e39f94ba56ff496944141f, type: 3}
+  - assetKey: spoiler_ducktail_carbon
+    prefab: {fileID: 2107409826236812522, guid: 3a1c4cf164818824cbc039bdf7f21c32, type: 3}
   - assetKey: spoiler_gtwing
     prefab: {fileID: 2107409826236812522, guid: 072ad38edfa35ef4b8e1cf94cad6cda5, type: 3}
   - assetKey: spoiler_lip
     prefab: {fileID: 9003792418733991329, guid: f07aedade07a4254fb722a656406ac4b, type: 3}
+  - assetKey: spoiler_popup
+    prefab: {fileID: 2107409826236812522, guid: 148150ce9380dce4bbcec3738ff09f6f, type: 3}
   - assetKey: spoiler_swanneck
     prefab: {fileID: 2107409826236812522, guid: 720fdb5a939cb1f43bd5b3b72f8d7baf, type: 3}
   - assetKey: spoiler_timeattack
@@ -93,13 +105,15 @@ MonoBehaviour:
   - assetKey: stance_track
     prefab: {fileID: 3528459585066765345, guid: bc788b8aca68a62458d80de29d1da885, type: 3}
   - assetKey: tint_blue
-    prefab: {fileID: -4873972675674416435, guid: 784312b79b8479e45b2a9cec57c88f3e, type: 3}
+    prefab: {fileID: 8846196568485688887, guid: 784312b79b8479e45b2a9cec57c88f3e, type: 3}
   - assetKey: tint_dark
-    prefab: {fileID: -7916179941830911101, guid: 2ab28ae00a7c7874da51fb07d07b8ed3, type: 3}
+    prefab: {fileID: -7529461372346940314, guid: 2ab28ae00a7c7874da51fb07d07b8ed3, type: 3}
   - assetKey: tint_light
-    prefab: {fileID: 2310478767069527286, guid: ded2d3b518647684298f279d601739cf, type: 3}
+    prefab: {fileID: 3341784478955053959, guid: ded2d3b518647684298f279d601739cf, type: 3}
   - assetKey: wheels_aero_carbon
     prefab: {fileID: 2107409826236812522, guid: 42f7d795ae96e7d4cae3ca98826b0677, type: 3}
+  - assetKey: wheels_centerlock_black
+    prefab: {fileID: 2107409826236812522, guid: e0c29f8548d504040bd5e26bee672631, type: 3}
   - assetKey: wheels_dish_chrome
     prefab: {fileID: 2107409826236812522, guid: 39ed4495688a40e4c965c154db2809c5, type: 3}
   - assetKey: wheels_fan_white

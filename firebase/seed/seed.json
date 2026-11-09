@@ -170,6 +170,20 @@
    },
    "assetKey": "wheels_aero_carbon"
   },
+  "wheels_centerlock_black": {
+   "slot": "wheels",
+   "name": "Centerlock · satijnzwart",
+   "price": 3100,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": 1,
+    "acceleration": 4
+   },
+   "assetKey": "wheels_centerlock_black"
+  },
   "wheels_offroad": {
    "slot": "wheels",
    "name": "Offroad + noppenbanden",
@@ -211,6 +225,34 @@
     "acceleration": 0
    },
    "assetKey": "spoiler_ducktail"
+  },
+  "spoiler_ducktail_carbon": {
+   "slot": "spoiler",
+   "name": "Ducktail · carbon",
+   "price": 1000,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 0,
+    "acceleration": 1
+   },
+   "assetKey": "spoiler_ducktail_carbon"
+  },
+  "spoiler_popup": {
+   "slot": "spoiler",
+   "name": "Pop-up spoiler",
+   "price": 1100,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 5,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "spoiler_popup"
   },
   "spoiler_whaletail": {
    "slot": "spoiler",
@@ -310,6 +352,20 @@
    },
    "assetKey": "front_splitter_race"
   },
+  "front_towhook": {
+   "slot": "front",
+   "name": "Frontlip + sleeplus",
+   "price": 900,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 1,
+    "acceleration": 0
+   },
+   "assetKey": "front_towhook"
+  },
   "front_canards": {
    "slot": "front",
    "name": "Canards",
@@ -407,6 +463,20 @@
     "acceleration": 0
    },
    "assetKey": "diffuser_gloss"
+  },
+  "diffuser_rainlight": {
+   "slot": "rear",
+   "name": "Race-diffuser + regenlicht",
+   "price": 2000,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 6,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "diffuser_rainlight"
   },
   "exhaust_dual_chrome": {
    "slot": "exhaust",
@@ -519,6 +589,20 @@
     "acceleration": 0
    },
    "assetKey": "roof_lightbar"
+  },
+  "roof_vortex": {
+   "slot": "roof",
+   "name": "Vortex-generatoren",
+   "price": 600,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 1,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "roof_vortex"
   },
   "roof_sharkfin": {
    "slot": "roof",
@@ -659,6 +743,20 @@
     "acceleration": 0
    },
    "assetKey": "decal_checker_hood"
+  },
+  "decal_twotone": {
+   "slot": "decal",
+   "name": "Tweekleur (onderkant)",
+   "price": 650,
+   "compatibleModelIds": [
+    "car_porsche"
+   ],
+   "statModifiers": {
+    "grip": 0,
+    "topSpeed": 0,
+    "acceleration": 0
+   },
+   "assetKey": "decal_twotone"
   },
   "decal_roundel": {
    "slot": "decal",
