@@ -133,6 +133,19 @@ class NotEnoughCredits implements Exception {
 }
 
 /// Geld en aankopen. Alles in de app (Firestore-regels beperken valsspelen, zie firestore.rules).
+/// Instellingen van de speler (besturing, beeld) in users/{uid}.settings.
+class SettingsRepository {
+  DocumentReference<Map<String, dynamic>> _doc(String uid) => _db.collection('users').doc(uid);
+
+  Stream<ControlSettings> watch(String uid) =>
+      _doc(uid).snapshots().map((d) => ControlSettings.fromMap(d.data()?['settings'] as Map<String, dynamic>?));
+
+  Future<ControlSettings> get(String uid) async =>
+      ControlSettings.fromMap((await _doc(uid).get()).data()?['settings'] as Map<String, dynamic>?);
+
+  Future<void> save(String uid, ControlSettings s) => _doc(uid).set({'settings': s.toMap()}, SetOptions(merge: true));
+}
+
 class WalletRepository {
   DocumentReference<Map<String, dynamic>> _doc(String uid) => _db.collection('users').doc(uid);
 

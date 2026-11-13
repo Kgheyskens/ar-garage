@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../services.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/stat_bars.dart';
+import '../widgets/btn_text.dart';
 
 /// Catalogus als carrousel: swipe tussen de auto's, de naam staat eronder.
 /// Je scant altijd dezelfde geprinte auto (Model Target van de Porsche); het model dat je hier
@@ -52,8 +53,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
         title: Text('${car.displayName} vrijkopen?'),
         content: Text('Prijs ${formatPrice(car.unlockPrice.toDouble())} · saldo ${formatPrice(_wallet.credits.toDouble())}'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuleren')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Vrijkopen')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const BtnText('Annuleren')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const BtnText('Vrijkopen')),
         ],
       ),
     );
@@ -131,14 +132,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     ? FilledButton.icon(
                         onPressed: () => context.push('/ar-garage/${current.id}'),
                         icon: const Icon(Icons.garage_outlined),
-                        label: Text('Ga naar de garage met de ${current.model}'),
+                        label: const BtnText('Naar de garage'),
                       )
                     : FilledButton.icon(
                         onPressed: _buying || current.unlockPrice > _wallet.credits ? null : () => _unlock(current),
                         icon: const Icon(Icons.lock_open),
-                        label: Text(current.unlockPrice > _wallet.credits
-                            ? 'Vrijkopen: ${formatPrice(current.unlockPrice.toDouble())} (nog ${formatPrice((current.unlockPrice - _wallet.credits).toDouble())} te kort)'
-                            : 'Vrijkopen voor ${formatPrice(current.unlockPrice.toDouble())}'),
+                        label: BtnText(current.unlockPrice > _wallet.credits
+                            ? 'Nog ${formatPrice((current.unlockPrice - _wallet.credits).toDouble())} te kort'
+                            : 'Vrijkopen · ${formatPrice(current.unlockPrice.toDouble())}'),
                       ),
               ),
             ),

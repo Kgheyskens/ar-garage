@@ -83,6 +83,9 @@ public class RaceWorld : MonoBehaviour
     readonly GhostCar ghost = new();
     int[] ghostData;
 
+    RaceQuality quality;
+    RaceQuality Quality => quality != null ? quality : quality = gameObject.AddComponent<RaceQuality>();
+
     // ---- PvP: tegenstanders (zie OpponentCar) en het doorsturen van je eigen posities
     readonly Dictionary<string, OpponentCar> opponents = new();
     readonly Dictionary<string, JObject> opponentConfigs = new();
@@ -115,8 +118,16 @@ public class RaceWorld : MonoBehaviour
         switch (type)
         {
             case Msg.SetCameraMode:
-                if ((string)p["mode"] == "live") Enter();
-                else Exit();
+                if ((string)p["mode"] == "live")
+                {
+                    Enter();
+                    Quality.Begin((string)p["quality"]);
+                }
+                else
+                {
+                    Exit();
+                    if (quality != null) quality.End();
+                }
                 break;
             case Msg.StartRace:
                 StartRace(p["laps"]?.Value<int>() ?? 3);

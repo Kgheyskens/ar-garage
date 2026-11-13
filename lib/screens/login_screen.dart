@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services.dart';
+import '../widgets/btn_text.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -72,11 +73,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: _busy ? null : _submit,
-                  child: Text(_register ? 'Account aanmaken' : 'Inloggen'),
+                  child: BtnText(_register ? 'Account aanmaken' : 'Inloggen'),
                 ),
                 TextButton(
                   onPressed: () => setState(() => _register = !_register),
-                  child: Text(_register ? 'Al een account? Inloggen' : 'Nieuw? Account aanmaken'),
+                  child: BtnText(_register ? 'Al een account? Inloggen' : 'Nieuw? Account aanmaken'),
                 ),
               ],
             ),

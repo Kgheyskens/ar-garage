@@ -7,6 +7,7 @@ import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
 import '../widgets/stat_bars.dart';
+import '../widgets/btn_text.dart';
 
 /// Detail van één build: model, onderdelen, prijs, stats en acties.
 class ConfigurationDetailScreen extends StatefulWidget {
@@ -65,8 +66,8 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
         title: const Text('Build verwijderen?'),
         content: Text('"${c.name}" wordt definitief verwijderd.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuleren')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Verwijderen')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const BtnText('Annuleren')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const BtnText('Verwijderen')),
         ],
       ),
     );
@@ -160,7 +161,7 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
                 trailing: TextButton(
                   onPressed: () =>
                       liked ? Services.configurations.unlike(c.id!, uid) : Services.configurations.like(c.id!, uid),
-                  child: Text(liked ? 'Unlike' : 'Like'),
+                  child: BtnText(liked ? 'Unlike' : 'Like'),
                 ),
               ),
             ),
@@ -168,13 +169,13 @@ class _ConfigurationDetailScreenState extends State<ConfigurationDetailScreen> {
           FilledButton.icon(
             onPressed: () => context.push('/ar-garage/${c.carModelId}?config=${c.id}'),
             icon: const Icon(Icons.garage_outlined),
-            label: Text(isOwner ? 'Ga naar de garage' : 'Bekijken in de garage'),
+            label: BtnText(isOwner ? 'Ga naar de garage' : 'Bekijken in de garage'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => context.push('/tracks?config=${c.id}'),
             icon: const Icon(Icons.flag_outlined),
-            label: const Text('Racen met deze build'),
+            label: const BtnText('Racen met deze build'),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'mock_unity_bridge.dart';
 import 'unity_backend.dart';
 import 'unity_bridge.dart';
+import '../widgets/btn_text.dart';
 
 /// Toont de echte Unity-view, of een mock-view met testknoppen.
 ///
@@ -67,7 +68,7 @@ class _ArViewState extends State<ArView> {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: _camera!.isPermanentlyDenied ? openAppSettings : _askCamera,
-                child: Text(_camera!.isPermanentlyDenied ? 'Open instellingen' : 'Toestaan'),
+                child: BtnText(_camera!.isPermanentlyDenied ? 'Open instellingen' : 'Toestaan'),
               ),
             ]),
           ),
@@ -139,5 +140,5 @@ class _MockArView extends StatelessWidget {
   }
 
   Widget _btn(String label, VoidCallback onTap) =>
-      OutlinedButton(onPressed: onTap, style: OutlinedButton.styleFrom(foregroundColor: Colors.white), child: Text(label));
+      OutlinedButton(onPressed: onTap, style: OutlinedButton.styleFrom(foregroundColor: Colors.white), child: BtnText(label));
 }

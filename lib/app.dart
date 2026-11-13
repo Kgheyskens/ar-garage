@@ -13,6 +13,7 @@ import 'screens/garage_screen.dart';
 import 'screens/leaderboard_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/track_select_screen.dart';
 import 'services.dart';
 
@@ -62,6 +63,7 @@ class _ArGarageAppState extends State<ArGarageApp> {
           pvpCode: s.uri.queryParameters['pvp'],
         ),
       ),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/challenges', builder: (_, _) => const ChallengesScreen()),
       GoRoute(path: '/leaderboard/:trackId', builder: (_, s) => LeaderboardScreen(trackId: s.pathParameters['trackId']!)),
     ],

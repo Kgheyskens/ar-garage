@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
+import '../widgets/btn_text.dart';
 
 /// Uitdagingen: met een bepaalde auto een circuit rijden onder een doeltijd. Beloning één keer.
 /// Voltooien gebeurt automatisch na de finish in ArRaceScreen.
@@ -126,7 +127,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
           ),
           done
               ? const Icon(Icons.check_circle, color: Color(0xFF2ECC71), size: 32)
-              : FilledButton.tonal(onPressed: () => _race(c), child: const Text('Racen')),
+              : FilledButton.tonal(onPressed: () => _race(c), child: const BtnText('Racen')),
         ]),
       ),
     );

@@ -39,7 +39,8 @@ public static class Glitter
         for (int i = 0; i < px.Length; i++)
         {
             double r = rnd.NextDouble();
-            float v = r < 0.12 ? 1f : 0.55f + 0.3f * (float)rnd.NextDouble();   // 12 % heldere schilfers
+            // lichte ondergrond met veel heldere schilfers (zoals glitterfolie)
+            float v = r < 0.25 ? 1f : 0.78f + 0.2f * (float)rnd.NextDouble();
             byte b = (byte)(v * 255);
             px[i] = new Color32(b, b, b, 255);
         }
@@ -73,7 +74,12 @@ public static class Glitter
         var rnd = new System.Random(11);
         var px = new Color32[128 * 128];
         for (int i = 0; i < px.Length; i++) px[i] = new Color32(0, 0, 0, 255);
-        for (int k = 0; k < 160; k++) px[rnd.Next(px.Length)] = new Color32(255, 255, 255, 255);
+        // ± 9 % van de pixels licht op, met wisselende sterkte (sommige fel, sommige zacht)
+        for (int k = 0; k < 1500; k++)
+        {
+            byte b = (byte)(110 + rnd.Next(146));
+            px[rnd.Next(px.Length)] = new Color32(b, b, b, 255);
+        }
         sparkles.SetPixels32(px);
         sparkles.Apply(false);
         return sparkles;
@@ -100,6 +106,7 @@ public static class Glitter
     public static void On(Renderer r, Material original, Color c, Transform root, float uvUnit = 0f)
     {
         if (r == null || original == null) return;
+        Reflections.Ensure();
         if (!active.TryGetValue(original, out var g) || g == null)
         {
             g = new Material(Template()) { name = original.name + " (glitter)" };
@@ -113,11 +120,13 @@ public static class Glitter
         g.SetTexture("_BumpMap", Normals());
         g.SetTextureScale("_BumpMap", scale);
         g.SetFloat("_BumpScale", 1f);
-        g.SetFloat("_Metallic", 0.85f);
-        g.SetFloat("_Smoothness", 0.82f);
+        // niet te metallic: in AR is er geen omgeving om te weerkaatsen, dan wordt metaal donker
+        g.SetFloat("_Metallic", 0.35f);
+        g.SetFloat("_Smoothness", 0.86f);
         g.SetTexture("_EmissionMap", Sparkles());
         g.SetTextureScale("_EmissionMap", scale);
-        g.SetColor("_EmissionColor", Color.Lerp(c, Color.white, 0.6f) * 0.9f);
+        // fonkelpuntjes: bijna wit, met een tint van de kleur, fel
+        g.SetColor("_EmissionColor", Color.Lerp(c, Color.white, 0.75f) * 1.8f);
         g.EnableKeyword("_NORMALMAP");
         g.EnableKeyword("_EMISSION");
         g.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
@@ -204,5 +213,59 @@ public class GlitterTwinkle : MonoBehaviour
         var off = new Vector2(p.x + p.y * 0.37f, p.z - p.y * 0.61f);
         foreach (var kv in mats)
             if (kv.Key != null) kv.Key.SetTextureOffset("_EmissionMap", off);
+    }
+}
+
+/// <summary>
+/// Een eenvoudige omgeving om in te weerkaatsen (lucht boven, lichte horizon, donkere grond).
+/// In AR is er geen skybox, dus zonder dit worden chroom, metallic en glitter bijna zwart.
+/// </summary>
+public static class Reflections
+{
+    static Cubemap cube;
+
+    public static void Ensure()
+    {
+        if (cube != null) return;
+        const int n = 32;
+        cube = new Cubemap(n, TextureFormat.RGBA32, false) { name = "StreetForgeReflections" };
+        var top = new Color(0.82f, 0.88f, 0.98f);
+        var horizon = new Color(1f, 0.97f, 0.92f);
+        var ground = new Color(0.22f, 0.22f, 0.24f);
+        foreach (CubemapFace face in System.Enum.GetValues(typeof(CubemapFace)))
+        {
+            if (face == CubemapFace.Unknown) continue;
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var d = Direction(face, (x + 0.5f) / n * 2 - 1, (y + 0.5f) / n * 2 - 1);
+                    float h = d.y;
+                    var c = h > 0 ? Color.Lerp(horizon, top, Mathf.Pow(h, 0.6f)) : Color.Lerp(horizon, ground, Mathf.Pow(-h, 0.35f));
+                    // een paar 'lampen' (zoals in een garage): heldere banden bovenaan
+                    if (h > 0.55f && Mathf.Abs(Mathf.Sin(Mathf.Atan2(d.x, d.z) * 3f)) > 0.93f) c = Color.white * 1.0f;
+                    px[y * n + x] = c;
+                }
+            cube.SetPixels(px, face);
+        }
+        cube.Apply(false);
+        RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture = cube;
+        RenderSettings.reflectionIntensity = 1f;
+        DynamicGI.UpdateEnvironment();
+    }
+
+    static Vector3 Direction(CubemapFace f, float u, float v)
+    {
+        // Unity-cubemapconventie (v loopt naar beneden)
+        return (f switch
+        {
+            CubemapFace.PositiveX => new Vector3(1, -v, -u),
+            CubemapFace.NegativeX => new Vector3(-1, -v, u),
+            CubemapFace.PositiveY => new Vector3(u, 1, v),
+            CubemapFace.NegativeY => new Vector3(u, -1, -v),
+            CubemapFace.PositiveZ => new Vector3(u, -v, 1),
+            _ => new Vector3(-u, -v, -1),
+        }).normalized;
     }
 }

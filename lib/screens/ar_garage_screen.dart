@@ -12,6 +12,7 @@ import '../unity/scene_loader.dart';
 import '../widgets/garage_scanner.dart';
 import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
+import '../widgets/btn_text.dart';
 
 /// AR Garage: Unity-view met een Flutter-overlay om de auto aan te passen.
 /// Flutter houdt de keuzes bij en stuurt ze naar Unity (zie CONTRACT.md).
@@ -197,10 +198,10 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
             'Totaal ${formatPrice(_toPay)} · saldo ${formatPrice(_wallet.credits.toDouble())}',
           ].join('\n')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuleren')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const BtnText('Annuleren')),
             FilledButton(
               onPressed: _toPay <= _wallet.credits ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Kopen en opslaan'),
+              child: const BtnText('Kopen en opslaan'),
             ),
           ],
         ),
@@ -249,8 +250,8 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
         title: const Text('Build opslaan'),
         content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'Naam')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuleren')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Opslaan')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const BtnText('Annuleren')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const BtnText('Opslaan')),
         ],
       ),
     );
@@ -362,7 +363,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
                 icon: Icon(_toPay > 0 ? Icons.shopping_cart_outlined : Icons.save_outlined),
-                label: Text(_toPay > 0 ? 'Kopen en opslaan (${formatPrice(_toPay)})' : 'Opslaan'),
+                label: BtnText(_toPay > 0 ? 'Kopen en opslaan (${formatPrice(_toPay)})' : 'Opslaan'),
               ),
             ],
           ),
@@ -397,7 +398,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
         Expanded(child: Text('$name · ${formatPrice(price)}', overflow: TextOverflow.ellipsis)),
         FilledButton.tonal(
           onPressed: affordable ? () => _buy(part: part, color: color) : null,
-          child: Text(affordable ? 'Kopen' : 'Te duur'),
+          child: BtnText(affordable ? 'Kopen' : 'Te duur'),
         ),
       ]),
     ];

@@ -68,6 +68,45 @@ class PvpRace {
   bool get allLive => players.length >= 2 && players.every((p) => p.live);
 }
 
+/// Besturing en beeld, zelf in te stellen (Profiel ▸ Instellingen). Bewaard in users/{uid}.settings.
+class ControlSettings {
+  /// joystick = vaste joystick (hele helft = stuurzone), wheel = stuurwiel, buttons = ◀ ▶ knoppen
+  final String steering;
+  /// pedals = GAS/REM-knoppen, slider = schuiver (omhoog = gas, omlaag = rem, traploos)
+  final String throttle;
+  final double sensitivity; // 0,5 .. 1,5: hoe snel je vol uitstuurt
+  final bool swapSides; // sturen rechts, gas/rem links
+  final String quality; // auto | low | high (grafische kwaliteit in de race)
+
+  const ControlSettings({
+    this.steering = 'joystick',
+    this.throttle = 'pedals',
+    this.sensitivity = 1.0,
+    this.swapSides = false,
+    this.quality = 'auto',
+  });
+
+  factory ControlSettings.fromMap(Map<String, dynamic>? m) => ControlSettings(
+        steering: m?['steering'] ?? 'joystick',
+        throttle: m?['throttle'] ?? 'pedals',
+        sensitivity: (m?['sensitivity'] as num?)?.toDouble() ?? 1.0,
+        swapSides: m?['swapSides'] == true,
+        quality: m?['quality'] ?? 'auto',
+      );
+
+  Map<String, dynamic> toMap() =>
+      {'steering': steering, 'throttle': throttle, 'sensitivity': sensitivity, 'swapSides': swapSides, 'quality': quality};
+
+  ControlSettings copyWith({String? steering, String? throttle, double? sensitivity, bool? swapSides, String? quality}) =>
+      ControlSettings(
+        steering: steering ?? this.steering,
+        throttle: throttle ?? this.throttle,
+        sensitivity: sensitivity ?? this.sensitivity,
+        swapSides: swapSides ?? this.swapSides,
+        quality: quality ?? this.quality,
+      );
+}
+
 /// Uitdaging: met een bepaalde auto een circuit rijden onder een doeltijd (totale racetijd).
 /// De doeltijden komen uit tools/race/challenges.py (simulator × 1,4, dus haalbaar).
 class Challenge {

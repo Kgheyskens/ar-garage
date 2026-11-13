@@ -91,6 +91,7 @@ public class CarRig : MonoBehaviour
 
     void Awake()
     {
+        Reflections.Ensure();   // chroom/metallic/glitter hebben iets nodig om in te weerkaatsen
         // alle lak-materialen (eigen kopieën): de renderers uit de Inspector + materialen op naam
         foreach (var r in paintRenderers) if (r) paintMats.Add((r, r.material));
         if (paintMaterialNames.Length > 0)

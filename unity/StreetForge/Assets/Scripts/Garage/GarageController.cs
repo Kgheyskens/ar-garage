@@ -157,7 +157,8 @@ public class GarageController : MonoBehaviour
 
     void Update()
     {
-        if (introPending && current != null && (currentReporter == null || currentReporter.IsTracked))
+        // pas binnenrijden als de print echt vast getrackt wordt (anders staat de auto de eerste keer te wiebelen)
+        if (introPending && current != null && (currentReporter == null || currentReporter.IsStable))
             StartCoroutine(DriveIn(current));
 
         // Werkt met de oude Input Manager (ook voor touch). Gebruik je enkel het

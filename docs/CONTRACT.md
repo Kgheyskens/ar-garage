@@ -36,7 +36,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `loadOpponent` | `{ "uid": "…", "name": "Robin", "mySlot": 1, "carAssetKey": "car_porsche", "colorHex": "#1F3A93", "colorFinish": "gloss", "parts": {…}, "partColors": {…} }` | PvP: een tegenstander (met zijn build). `mySlot` = jouw startplaats. Zet Unity in PvP-modus (vaste startvertraging, `pvpSamples` sturen) |
 | `opponentSamples` | `{ "uid": "…", "samples": [t, x, z, h, ...] }` | PvP: de laatste posities van een tegenstander (uit Firestore), ±2× per seconde |
 | `clearOpponents` | `{}` | PvP voorbij / iemand vertrokken: tegenstanders weg, PvP-modus uit |
-| `setCameraMode` | `{ "mode": "live" \| "ar" }` | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
+| `setCameraMode` | `{ "mode": "live" \| "ar", "quality": "auto" \| "low" \| "high" }` (quality optioneel, zie RaceQuality) | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
 
 ### Unity → Flutter
 

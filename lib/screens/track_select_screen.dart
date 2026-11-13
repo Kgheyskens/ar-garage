@@ -5,6 +5,7 @@ import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/btn_text.dart';
 
 /// Lijst met circuits + je beste tijd. Kies een circuit, dan een build, en race.
 class TrackSelectScreen extends StatelessWidget {
@@ -53,8 +54,8 @@ class TrackSelectScreen extends StatelessWidget {
           decoration: const InputDecoration(labelText: 'Code (4 tekens)'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuleren')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim().toUpperCase()), child: const Text('Verder')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const BtnText('Annuleren')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim().toUpperCase()), child: const BtnText('Verder')),
         ],
       ),
     );
@@ -137,16 +138,22 @@ class TrackSelectScreen extends StatelessWidget {
                         Text(myBest == null ? 'Nog geen tijd gereden' : 'Jouw beste ronde: ${formatLap(myBest)}'),
                         const SizedBox(height: 12),
                         Row(children: [
-                          FilledButton.icon(
-                            onPressed: () => _start(context, t),
-                            icon: const Icon(Icons.flag),
-                            label: const Text('Racen'),
+                          Expanded(
+                            flex: 3,
+                            child: FilledButton.icon(
+                              onPressed: () => _start(context, t),
+                              icon: const Icon(Icons.flag),
+                              label: const BtnText('Racen'),
+                            ),
                           ),
                           const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: () => _hostPvp(context, t),
-                            icon: const Icon(Icons.people_outline),
-                            label: const Text('PvP'),
+                          Expanded(
+                            flex: 2,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _hostPvp(context, t),
+                              icon: const Icon(Icons.people_outline),
+                              label: const BtnText('PvP'),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           IconButton.outlined(

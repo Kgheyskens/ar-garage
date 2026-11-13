@@ -16,6 +16,7 @@ class Services {
   static final wallet = WalletRepository();
   static final ghosts = GhostRepository();
   static final pvp = PvpRepository();
+  static final settings = SettingsRepository();
 
   static UnityBridge createUnityBridge() =>
       (kMockUnity || !kRealUnityAvailable) ? MockUnityBridge() : createRealUnityBridge();

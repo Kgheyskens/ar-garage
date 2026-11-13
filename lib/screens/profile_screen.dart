@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
+import '../widgets/btn_text.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -42,6 +43,13 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ListTile(
+            leading: const Icon(Icons.tune),
+            title: const Text('Instellingen'),
+            subtitle: const Text('Besturing en beeldkwaliteit in de race'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings'),
+          ),
+          ListTile(
             leading: const Icon(Icons.developer_mode),
             title: const Text('Unity-modus'),
             subtitle: Text(kMockUnity ? 'Mock (zonder Unity-export)' : 'Echte Unity'),
@@ -53,7 +61,7 @@ class ProfileScreen extends StatelessWidget {
               if (context.mounted) context.go('/login');
             },
             icon: const Icon(Icons.logout),
-            label: const Text('Uitloggen'),
+            label: const BtnText('Uitloggen'),
           ),
         ],
       ),

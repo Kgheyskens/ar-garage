@@ -13,6 +13,7 @@ import '../unity/scene_loader.dart';
 import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 import '../widgets/race_controls.dart';
+import '../widgets/btn_text.dart';
 
 enum _Phase { loading, scanning, ready, rotate, entering, waiting, countdown, racing, finished }
 
@@ -92,7 +93,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   final Map<String, double> _progress = {}; // uid → voortgang in rondes (voor P1/P2)
   Map<String, Offset> _oppUV = {};
   int? _pvpRewardRound;
-  List<Challenge> _challenges = []; // uitdagingen voor deze auto op dit circuit
+  List<Challenge> _challenges = [];
+  ControlSettings _controls = const ControlSettings(); // Profiel ▸ Instellingen // uitdagingen voor deze auto op dit circuit
   bool get _isHost => _race?.hostUid == _uid;
 
   @override
@@ -116,6 +118,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     await Services.wallet.ensure(uid);
     _prevBestMs = (await Services.race.myBestLaps(uid).first)[track.id];
     _challenges = await Services.catalog.challengesFor(track.id, config.carModelId);
+    _controls = await Services.settings.get(uid);
     _myGhost = await Services.ghosts.mine(uid, track.id);
     _recordGhost = await Services.ghosts.record(track.id);
     if (_recordGhost == null) _ghostMode = _myGhost != null ? 'mine' : 'off';
@@ -432,7 +435,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       _kmh = 0;
       _carUV = null;
     });
-    _bridge.send(const UnityMessage(MsgType.setCameraMode, {'mode': 'live'}));
+    _bridge.send(UnityMessage(MsgType.setCameraMode, {'mode': 'live', 'quality': _controls.quality}));
   }
 
   void _restart() {
@@ -579,7 +582,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                     child: FilledButton.icon(
                       onPressed: () => setState(() => _phase = _Phase.rotate),
                       icon: const Icon(Icons.sports_score),
-                      label: const Text('Start race'),
+                      label: const BtnText('Start race'),
                     ),
                   ),
                 ]),
@@ -627,7 +630,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                 FilledButton.icon(
                   onPressed: r.allLive ? () => Services.pvp.start(r.code, r.round) : null,
                   icon: const Icon(Icons.sports_score),
-                  label: Text(r.allLive ? 'Start de race' : 'Wachten tot iedereen op de grid staat…'),
+                  label: BtnText(r.allLive ? 'Start de race' : 'Wachten op iedereen…'),
                 )
               else
                 const Text('Wachten tot de host start…'),
@@ -689,11 +692,11 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
               FilledButton.icon(
                 onPressed: _goLive,
                 icon: const Icon(Icons.flag),
-                label: const Text('Klaar, rijden!'),
+                label: const BtnText('Klaar, rijden!'),
               ),
               TextButton(
                 onPressed: () => setState(() => _phase = _Phase.ready),
-                child: const Text('Annuleer', style: TextStyle(color: Colors.white70)),
+                child: const BtnText('Annuleer', style: TextStyle(color: Colors.white70)),
               ),
             ]),
           ),
@@ -722,7 +725,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           ),
         ),
       ),
-      if (_phase == _Phase.racing || _phase == _Phase.countdown) Positioned.fill(child: RaceControls(onInput: _steer)),
+      if (_phase == _Phase.racing || _phase == _Phase.countdown) Positioned.fill(child: RaceControls(onInput: _steer, settings: _controls)),
       SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -892,21 +895,21 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                         await _backToAr();
                         if (mounted) context.push('/leaderboard/${_track!.id}');
                       },
-                      child: const Text('Leaderboard'),
+                      child: const BtnText('Leaderboard'),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: OutlinedButton(onPressed: _backToAr, child: const Text('Terug'))),
+                  Expanded(child: OutlinedButton(onPressed: _backToAr, child: const BtnText('Terug'))),
                   const SizedBox(width: 8),
                   if (!_pvp)
-                    Expanded(child: FilledButton(onPressed: _restart, child: const Text('Opnieuw'))),
+                    Expanded(child: FilledButton(onPressed: _restart, child: const BtnText('Opnieuw'))),
                   if (_pvp && _isHost)
                     Expanded(
                         child: FilledButton(
                             onPressed: () async {
                               await Services.pvp.rematch(widget.pvpCode!);
                             },
-                            child: const Text('Rematch'))),
+                            child: const BtnText('Rematch'))),
                 ]),
               ]),
             ),
