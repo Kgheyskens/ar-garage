@@ -22,6 +22,25 @@ public class GarageDiorama : MonoBehaviour
     Transform floorT, baseT, wallT, wallFrontT, barT, tubesT;
     Transform[] props;
     public bool IntroPlayed { get; private set; }
+    GameObject season;
+
+    /// <summary>Kerst/halloween/pasen-versiering in de garage (zie SeasonDecor). Hangt onder de decor,
+    /// dus de knop "garage uit" verbergt ze mee.</summary>
+    public void SetSeason(string theme)
+    {
+        if (season != null) Destroy(season);
+        season = decor != null ? SeasonDecor.BuildGarage(decor.transform, MakeMat, theme) : null;
+        // nog voor de intro? dan pas laten verschijnen als de garage "aangaat"
+        if (season != null && !IntroPlayed) season.transform.localScale = Vector3.zero;
+    }
+
+    Material MakeMat(string name, Color c, float smooth, bool glow)
+    {
+        c.a = 1f;
+        var m = glow ? Unlit(null, c) : Lit(null, c, smooth);
+        m.name = name;
+        return m;
+    }
 
     public static GarageDiorama Build(Transform target)
     {
@@ -189,6 +208,12 @@ public class GarageDiorama : MonoBehaviour
             var t = props[i];
             StartCoroutine(Animate(0.25f, e => { if (t) t.localScale = Vector3.one * Back(e); }));
             if (i % 2 == 1) yield return new WaitForSeconds(0.08f);
+        }
+        if (season != null)
+        {
+            var st = season.transform;
+            st.localScale = Vector3.zero;
+            yield return Animate(0.35f, e => { if (st) st.localScale = Vector3.one * Back(e); });
         }
     }
 

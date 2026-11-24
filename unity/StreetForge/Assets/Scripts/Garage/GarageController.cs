@@ -28,8 +28,24 @@ public class GarageController : MonoBehaviour
     bool introPending;
     readonly System.Collections.Generic.List<GarageDiorama> dioramas = new();
 
-    void OnEnable() => FlutterBridge.MessageReceived += Handle;
-    void OnDisable() => FlutterBridge.MessageReceived -= Handle;
+    void OnEnable()
+    {
+        FlutterBridge.MessageReceived += Handle;
+        Season.Changed += OnSeason;
+    }
+
+    void OnDisable()
+    {
+        FlutterBridge.MessageReceived -= Handle;
+        Season.Changed -= OnSeason;
+    }
+
+    /// <summary>Ander thema gekozen: garage en auto opnieuw versieren.</summary>
+    void OnSeason()
+    {
+        foreach (var d in dioramas) if (d) d.SetSeason(Season.Current);
+        if (current != null) SeasonDecor.DecorateCar(current.gameObject, SeasonDecor.DefaultMat);
+    }
 
     void Start()
     {
@@ -37,6 +53,7 @@ public class GarageController : MonoBehaviour
         // mini-garage + schaduw op elk Model Target
         foreach (var ct in carTargets)
             if (ct.target != null) dioramas.Add(GarageDiorama.Build(ct.target));
+        foreach (var d in dioramas) d.SetSeason(Season.Current);
     }
 
     void Handle(string type, JObject p)
@@ -100,6 +117,7 @@ public class GarageController : MonoBehaviour
         go.transform.localScale = Vector3.one;
         current = go.GetComponent<CarRig>();
         if (current == null) Debug.LogError($"[Garage] prefab '{carKey}' mist een CarRig");
+        SeasonDecor.DecorateCar(go, SeasonDecor.DefaultMat);
         // de auto rijdt pas binnen zodra je print gescand is (zie Update)
         currentReporter = ct.target.GetComponent<TargetReporter>();
         currentDiorama = ct.target.GetComponentInChildren<GarageDiorama>(true);

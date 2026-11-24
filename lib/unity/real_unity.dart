@@ -21,7 +21,10 @@ Widget buildRealUnityView(UnityBridge bridge) {
     onUnityCreated: b.attach,
     onUnityMessage: (msg) => b.receiveRaw(msg.toString()),
     fullscreen: false,
-    useAndroidViewSurface: true,
+    // Hybrid composition (true) is het veiligst voor de camera, maar kost op Android veel fps:
+    // elk frame moet Flutter zijn overlay (HUD, knoppen) mee laten samenstellen met de Unity-view.
+    // Testen zonder: flutter run --dart-define=UNITY_HC=false
+    useAndroidViewSurface: const bool.fromEnvironment('UNITY_HC', defaultValue: true),
   );
 }
 

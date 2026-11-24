@@ -58,6 +58,10 @@ public class FlutterBridge : MonoBehaviour
             return;
         }
 
+        // seizoensthema: globaal bewaren (blijft over scènes heen), scènes luisteren naar Season.Changed
+        if (type == Msg.SetTheme)
+            Season.Set((string)payload["theme"], payload["carDeco"]?.Value<bool>() ?? true);
+
         MessageReceived?.Invoke(type, payload);
     }
 

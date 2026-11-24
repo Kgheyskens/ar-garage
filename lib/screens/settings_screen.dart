@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services.dart';
+import '../theme/app_icon.dart';
+import '../theme/season.dart';
 import '../widgets/race_controls.dart';
 
 /// Instellingen: hoe je stuurt en gas geeft, gevoeligheid, kant, en beeldkwaliteit in de race.
@@ -28,6 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _set(ControlSettings s) {
     setState(() => _s = s);
+    applySeasonSettings(theme: s.theme, car: s.themeCar, icon: s.themeIcon);
     Services.settings.save(_uid, s);
   }
 
@@ -76,6 +79,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (v) => setState(() => _s = s.copyWith(sensitivity: v)),
                 onChangeEnd: (v) => _set(s.copyWith(sensitivity: v)),
               ),
+              const SizedBox(height: 8),
+              const Text('Bots (computer-tegenstanders)'),
+              const SizedBox(height: 6),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'easy', label: Text('Makkelijk')),
+                  ButtonSegment(value: 'normal', label: Text('Normaal')),
+                  ButtonSegment(value: 'hard', label: Text('Moeilijk')),
+                ],
+                selected: {s.botLevel},
+                onSelectionChanged: (v) => _set(s.copyWith(botLevel: v.first)),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Trillen'),
+                subtitle: const Text('Bij een crash, op kerbs en grind, bij de start en na elke ronde'),
+                value: s.haptics,
+                onChanged: (v) => _set(s.copyWith(haptics: v)),
+              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Kanten omwisselen'),
@@ -95,6 +118,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _hint('Hapert de race op je gsm? Kies "Vlot": minder schaduwen en een iets lagere resolutie. '
                   '"Automatisch" doet dat zelf als de gsm het niet bijhoudt.'),
+              _header('Thema'),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (value, label) in const [
+                  ('auto', 'Automatisch'),
+                  ('off', 'Uit'),
+                  ('christmas', '🎄 Kerst'),
+                  ('halloween', '🎃 Halloween'),
+                  ('easter', '🐣 Pasen'),
+                  ('toon', '💥 Toon'),
+                  ('desert', '🌵 Woestijn'),
+                  ('cars', '🏁 Cars'),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: s.theme == value,
+                    onSelected: (_) => _set(s.copyWith(theme: value)),
+                  ),
+              ]),
+              _hint(s.theme == 'auto'
+                  ? 'Volgt de kalender: kerst (${Season.christmas.period}), halloween (${Season.halloween.period}) '
+                      'en pasen (${Season.easter.period}). Nu: ${resolveSeason('auto').label.toLowerCase()}. '
+                      'Toon, Woestijn en Cars zijn vaste thema\'s die je zelf kiest.'
+                  : 'Het thema verandert de kleuren van de app, de garage, de circuits en (als je wil) je auto en het app-icoon.'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Versiering op je auto'),
+                subtitle: const Text('Rendiergewei, heksenhoed of konijnenoren in AR en in de race'),
+                value: s.themeCar,
+                onChanged: (v) => _set(s.copyWith(themeCar: v)),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('App-icoon in thema'),
+                subtitle: Text(AppIcon.supported
+                    ? 'Het icoon wisselt als je de app verlaat (kan een paar seconden duren).'
+                    : 'Werkt enkel in een release-build op Android.'),
+                value: s.themeIcon,
+                onChanged: (v) => _set(s.copyWith(themeIcon: v)),
+              ),
               _header('Proberen'),
               Text('Stuur ${(_x * 100).round()} %   ·   ${_y > 0 ? 'Gas ${(_y * 100).round()} %' : _y < 0 ? 'Rem ${(-_y * 100).round()} %' : 'Los'}'),
               const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 import '../widgets/race_controls.dart';
 import '../widgets/btn_text.dart';
+import '../theme/season.dart';
 
 enum _Phase { loading, scanning, ready, rotate, entering, waiting, countdown, racing, finished }
 
@@ -66,7 +68,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   Offset? _ghostUV;
   // ghost: tegen je eigen record of tegen het circuitrecord
   GhostRun? _myGhost, _recordGhost;
-  String _ghostMode = 'record'; // record | mine | off
+  // tegenstanders: bots (computer) | record | mine (ghost) | off (alleen)
+  String _ghostMode = 'bots';
+  int? _racePos, _raceOf; // positie tegen de bots (telemetrie)
+  int? _fps; // beelden per seconde in Unity (enkel getoond in een debug-build)
+  Widget? _controlsView;
+  List<Map<String, dynamic>> _standings = const []; // einduitslag tegen de bots
   GhostRun? get _ghost => switch (_ghostMode) {
         'record' => _recordGhost ?? _myGhost,
         'mine' => _myGhost,
@@ -117,11 +124,13 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     final uid = Services.auth.currentUser!.uid;
     await Services.wallet.ensure(uid);
     _prevBestMs = (await Services.race.myBestLaps(uid).first)[track.id];
-    _challenges = await Services.catalog.challengesFor(track.id, config.carModelId);
+    // seizoensuitdagingen tellen enkel als dat thema nu actief is
+    _challenges = (await Services.catalog.challengesFor(track.id, config.carModelId))
+        .where((c) => !c.seasonal || c.season == currentSeason.name)
+        .toList();
     _controls = await Services.settings.get(uid);
     _myGhost = await Services.ghosts.mine(uid, track.id);
     _recordGhost = await Services.ghosts.record(track.id);
-    if (_recordGhost == null) _ghostMode = _myGhost != null ? 'mine' : 'off';
     if (_pvp) {
       _ghostMode = 'off'; // in PvP geen ghost
       _raceSub = Services.pvp.watch(widget.pvpCode!).listen(_onRace);
@@ -154,6 +163,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   void _sceneReady() {
     if (!mounted) return;
     setState(() {});
+    // seizoensthema: versiering op het circuit en je auto, andere lucht
+    _bridge.send(UnityMessage(MsgType.setTheme, seasonNotifier.value.unityPayload));
     _bridge.send(const UnityMessage(MsgType.setCameraMode, {'mode': 'ar'}));
     _bridge.send(_pendingConfig!);
   }
@@ -197,10 +208,19 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           _toWaiting();
         } else {
           _sendGhost();
+          _sendBots();
           _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
+        }
+      case MsgType.raceHaptic:
+        final strength = (p['strength'] as num?)?.toDouble() ?? 0.5;
+        if (p['kind'] == 'crash') {
+          _haptic(strength > 0.45 ? HapticFeedback.heavyImpact : HapticFeedback.mediumImpact);
+        } else {
+          _haptic(strength > 0.5 ? HapticFeedback.lightImpact : HapticFeedback.selectionClick, minGapMs: 110);
         }
       case MsgType.raceCountdown:
         final go = p['go'] == true;
+        _haptic(go ? HapticFeedback.heavyImpact : HapticFeedback.selectionClick);
         setState(() {
           _lights = (p['lights'] as num?)?.toInt() ?? 0;
           if (go) {
@@ -209,7 +229,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
             _lapWatch
               ..reset()
               ..start();
-            _ticker ??= Timer.periodic(const Duration(milliseconds: 50), (_) => setState(() {}));
+            // HUD (rondetijd) 10× per seconde verversen is genoeg; elke rebuild kost op een zwakke gsm
+            _ticker ??= Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
           }
         });
         if (go) {
@@ -223,6 +244,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         if (u != null && v != null) _carUV = Offset(u, v);
         final gu = (p['gu'] as num?)?.toDouble(), gv = (p['gv'] as num?)?.toDouble();
         _ghostUV = gu != null && gv != null ? Offset(gu, gv) : null;
+        _racePos = (p['pos'] as num?)?.toInt();
+        _fps = (p['fps'] as num?)?.toInt();
+        _raceOf = (p['of'] as num?)?.toInt();
         _oppUV = {
           for (final o in (p['opp'] as List?) ?? const [])
             (o as List)[0] as String: Offset((o[1] as num).toDouble(), (o[2] as num).toDouble()),
@@ -235,6 +259,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       case MsgType.ghostRecorded:
         _saveGhost(p);
       case MsgType.lapCompleted:
+        _haptic(HapticFeedback.mediumImpact);
         final ms = (p['ms'] as num).toInt();
         setState(() => _laps.add(ms));
         _lapWatch
@@ -243,11 +268,17 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         _saveLap(ms);
       case MsgType.raceFinished:
         _lapWatch.stop();
+        _haptic(HapticFeedback.heavyImpact);
+        Future.delayed(const Duration(milliseconds: 180), () => _haptic(HapticFeedback.heavyImpact));
         final best = (p['bestLapMs'] as num?)?.toInt();
         final pb = best != null && (_prevBestMs == null || best < _prevBestMs!);
-        final reward = RaceReward(_laps.length, pb);
+        // tegen de bots: einduitslag en jouw plaats (podiumbonus)
+        final standings = [for (final e in (p['standings'] as List?) ?? const []) Map<String, dynamic>.from(e as Map)];
+        final mine = standings.indexWhere((e) => e['you'] == true);
+        final reward = RaceReward(_laps.length, pb, mine >= 0 ? mine + 1 : null);
         if (pb) _prevBestMs = best;
         setState(() {
+          _standings = standings;
           _phase = _Phase.finished;
           _totalMs = (p['totalMs'] as num?)?.toInt();
           _bestLapMs = best;
@@ -265,6 +296,17 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     }
   }
 
+  /// Trillen (Instellingen ▸ Trillen). minGapMs: niet vaker dan dit (kerbs sturen veel berichten).
+  DateTime _lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _haptic(Future<void> Function() kind, {int minGapMs = 0}) {
+    if (!_controls.haptics) return;
+    final now = DateTime.now();
+    if (now.difference(_lastHaptic).inMilliseconds < minGapMs) return;
+    _lastHaptic = now;
+    kind();
+  }
+
   /// Uitdaging gehaald? (zelfde auto, dit circuit, totale tijd onder het doel)
   Future<void> _checkChallenges() async {
     final total = _totalMs;
@@ -272,7 +314,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     for (final c in _challenges) {
       if (total > c.targetMs || _laps.length < c.laps) continue;
       final fresh = await Services.wallet.completeChallenge(_uid, c);
-      if (fresh) _snack('🏆 Uitdaging "${c.title}" gehaald! + ${formatPrice(c.reward.toDouble())}');
+      if (fresh) {
+        _haptic(HapticFeedback.heavyImpact);
+        _snack(c.seasonal
+            ? '🏆 ${c.title} gehaald! + ${formatPrice(c.reward.toDouble())} en limited edition: kijk in de garage ★'
+            : '🏆 Uitdaging "${c.title}" gehaald! + ${formatPrice(c.reward.toDouble())}');
+      }
     }
   }
 
@@ -375,7 +422,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     final g = _ghost;
     _bridge.send(UnityMessage(MsgType.loadGhost, g == null
         ? {'samples': <int>[]}
-        : {'samples': g.samples, 'lapLength': g.lapLength, 'colorHex': g.uid == Services.auth.currentUser?.uid ? '#7FD1FF' : '#FFD54F'}));
+        : {
+            'samples': g.samples,
+            'lapLength': g.lapLength,
+            'colorHex': g.uid == Services.auth.currentUser?.uid ? '#7FD1FF' : '#FFD54F',
+            'car': g.car, // de auto (en onderdelen) waarmee deze tijd gereden is
+          }));
   }
 
   Future<void> _saveGhost(Map<String, dynamic> p) async {
@@ -388,6 +440,11 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       laps: (p['laps'] as num?)?.toInt() ?? 0,
       lapLength: (p['lapLength'] as num?)?.toInt() ?? 0,
       samples: List<int>.from((p['samples'] as List).map((e) => (e as num).toInt())),
+      car: {
+        'carAssetKey': _config!.carModelId,
+        'parts': _config!.parts,
+        'partColors': _config!.partColors,
+      },
     );
     try {
       final r = await Services.ghosts.submit(run);
@@ -446,9 +503,23 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
       _totalMs = null;
       _bestLapMs = null;
       _reward = null;
+      _standings = const [];
+      _racePos = null;
     });
     _sendGhost();
+    _sendBots();
     _bridge.send(UnityMessage(MsgType.startRace, {'laps': _track!.laps}));
+  }
+
+  /// Bots aan (5 computer-tegenstanders, snelheid volgens Instellingen) of uit.
+  void _sendBots() {
+    final on = !_pvp && _ghostMode == 'bots';
+    final skill = switch (_controls.botLevel) {
+      'easy' => 0.84,
+      'hard' => 0.99,
+      _ => 0.92,
+    };
+    _bridge.send(UnityMessage(MsgType.loadBots, {'count': on ? 5 : 0, 'skill': skill, 'names': botNames(currentSeason)}));
   }
 
   Future<void> _backToAr() async {
@@ -573,7 +644,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                   for (final c in _challenges)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text('🏆 Uitdaging: onder ${formatLap(c.targetMs)} → + ${formatPrice(c.reward.toDouble())}',
+                      child: Text(
+                          '${c.seasonal ? '${currentSeason.emoji} Limited edition' : '🏆 Uitdaging'}: onder ${formatLap(c.targetMs)} → + ${formatPrice(c.reward.toDouble())}',
                           style: const TextStyle(color: Color(0xFFFFC300), fontWeight: FontWeight.bold)),
                     ),
                   const SizedBox(height: 12),
@@ -644,11 +716,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   Widget _ghostPicker() {
     String fmt(GhostRun? g) => g == null ? '—' : formatLap(g.totalMs);
     return Column(children: [
-      Text('Race tegen een ghost (totale racetijd)', style: Theme.of(context).textTheme.labelMedium),
+      Text('Tegenstanders', style: Theme.of(context).textTheme.labelMedium),
       const SizedBox(height: 6),
       SegmentedButton<String>(
         showSelectedIcon: false,
         segments: [
+          const ButtonSegment(value: 'bots', label: Text('🤖 Bots')),
           ButtonSegment(value: 'record', enabled: _recordGhost != null, label: Text('Record ${fmt(_recordGhost)}')),
           ButtonSegment(value: 'mine', enabled: _myGhost != null, label: Text('Ik ${fmt(_myGhost)}')),
           const ButtonSegment(value: 'off', label: Text('Uit')),
@@ -656,6 +729,15 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
         selected: {_ghostMode},
         onSelectionChanged: (v) => setState(() => _ghostMode = v.first),
       ),
+      if (_ghostMode == 'bots')
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text('5 bots (${switch (_controls.botLevel) {
+            'easy' => 'makkelijk',
+            'hard' => 'moeilijk',
+            _ => 'normaal'
+          }}) · podium = extra credits', style: Theme.of(context).textTheme.bodySmall),
+        ),
       if (_ghostMode == 'record' && _recordGhost != null)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -725,7 +807,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
           ),
         ),
       ),
-      if (_phase == _Phase.racing || _phase == _Phase.countdown) Positioned.fill(child: RaceControls(onInput: _steer, settings: _controls)),
+      // de besturing één keer aanmaken: hetzelfde widget-object wordt bij elke HUD-update overgeslagen
+      if (_phase == _Phase.racing || _phase == _Phase.countdown)
+        Positioned.fill(child: _controlsView ??= RepaintBoundary(child: RaceControls(onInput: _steer, settings: _controls))),
       SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -751,6 +835,9 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                     if (_pvp && _progress.isNotEmpty)
                       Text('P$_position/${_progress.length + 1}',
                           style: const TextStyle(color: Color(0xFFFFB347), fontSize: 16, fontWeight: FontWeight.w900)),
+                    if (!_pvp && _racePos != null && _raceOf != null)
+                      Text('P$_racePos/$_raceOf',
+                          style: const TextStyle(color: Color(0xFFFFB347), fontSize: 20, fontWeight: FontWeight.w900)),
                     if (_ghost != null)
                       Text('👻 ${_ghost!.displayName.isEmpty ? 'ghost' : _ghost!.displayName} ${formatLap(_ghost!.totalMs)}',
                           style: const TextStyle(color: Color(0xFF7FD1FF), fontSize: 12)),
@@ -769,7 +856,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                     _glass(SizedBox(
                       width: 150,
                       height: 104,
-                      child: CustomPaint(painter: _MinimapPainter(_trackUV, _carUV, _ghostUV, _oppUV.values.toList())),
+                      child: CustomPaint(painter: _MinimapPainter(_trackUV, _carUV, _ghostUV, _oppUV)),
                     )),
                   if (_laps.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -796,6 +883,10 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                             shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
                     const SizedBox(width: 4),
                     const Text('km/h', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
+                    if (kDebugMode && _fps != null) ...[
+                      const SizedBox(width: 12),
+                      Text('$_fps fps', style: TextStyle(color: _fps! < 40 ? Colors.orangeAccent : Colors.white54, fontSize: 12)),
+                    ],
                   ]),
                 ),
               ),
@@ -859,11 +950,70 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
     ];
   }
 
+  /// Podium tegen de bots: de top 3 op treden (2 – 1 – 3), jouw plaats groot, en de volledige uitslag.
+  List<Widget> _podium() {
+    final me = _standings.indexWhere((e) => e['you'] == true) + 1;
+    String ord(int n) => n == 1 ? '1ste' : '${n}de';
+    Widget step(int place, double h) {
+      if (place > _standings.length) return const Expanded(child: SizedBox());
+      final e = _standings[place - 1];
+      final you = e['you'] == true;
+      const colors = [Color(0xFFFFC300), Color(0xFFC0C0C0), Color(0xFFCD7F32)];
+      return Expanded(
+        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          SizedBox(
+            height: 34,
+            child: Image.asset(carImage('${e['car']}'),
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) =>
+                    Image.asset('assets/cars/${e['car']}.png', errorBuilder: (_, _, _) => const Icon(Icons.directions_car, size: 28))),
+          ),
+          Text(you ? 'Jij' : '${e['name']}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: you ? FontWeight.w900 : FontWeight.w600, color: you ? const Color(0xFFFFB347) : null)),
+          const SizedBox(height: 2),
+          Container(
+            height: h,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(color: colors[place - 1], borderRadius: const BorderRadius.vertical(top: Radius.circular(6))),
+            alignment: Alignment.center,
+            child: Text('$place', style: const TextStyle(color: Colors.black, fontSize: 22, fontWeight: FontWeight.w900)),
+          ),
+        ]),
+      );
+    }
+
+    return [
+      const SizedBox(height: 10),
+      Text(me <= 3 ? '🏆 Je bent ${ord(me)}!' : 'Je bent ${ord(me)} van ${_standings.length}',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: me <= 3 ? const Color(0xFFFFC300) : null)),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 120,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [step(2, 44), step(1, 62), step(3, 32)]),
+      ),
+      const SizedBox(height: 6),
+      for (var i = 0; i < _standings.length; i++)
+        Text(
+          '${i + 1}. ${_standings[i]['you'] == true ? 'Jij' : _standings[i]['name']}   '
+          '${_standings[i]['estimated'] == true ? '± ' : ''}${formatLap((_standings[i]['ms'] as num).toInt())}',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              fontSize: 12,
+              fontWeight: _standings[i]['you'] == true ? FontWeight.bold : FontWeight.normal,
+              color: _standings[i]['you'] == true ? const Color(0xFFFFB347) : null),
+        ),
+    ];
+  }
+
   Widget _resultPanel() => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          // liggend scherm: niet hoger dan het scherm, anders scrollen (podium + uitslag)
+          constraints: BoxConstraints(maxWidth: 440, maxHeight: MediaQuery.sizeOf(context).height - 24),
           child: Card(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(18),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('FINISH', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
@@ -876,6 +1026,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                 Text([for (var i = 0; i < _laps.length; i++) 'R${i + 1} ${formatLap(_laps[i])}'].join('   '),
                     textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                 if (_pvp && _race != null) ..._pvpStandings(_race!),
+                if (_standings.isNotEmpty) ..._podium(),
                 if (_reward != null) ...[
                   const SizedBox(height: 10),
                   Text('+ ${formatPrice(_reward!.total.toDouble())}',
@@ -883,7 +1034,8 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: const Color(0xFF2ECC71), fontWeight: FontWeight.bold)),
                   Text(
                       '${_reward!.laps} rondes × ${formatPrice(RaceReward.perLap.toDouble())} + finish ${formatPrice(RaceReward.finish.toDouble())}'
-                      '${_reward!.newPersonalBest ? ' + persoonlijk record ${formatPrice(RaceReward.personalBest.toDouble())} 🏆' : ''}',
+                      '${_reward!.newPersonalBest ? ' + persoonlijk record ${formatPrice(RaceReward.personalBest.toDouble())} 🏆' : ''}'
+                      '${_reward!.podiumBonus > 0 ? ' + podium ${formatPrice(_reward!.podiumBonus.toDouble())}' : ''}',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall),
                 ],
@@ -920,12 +1072,12 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
 
 /// Minimap: het circuit (postercoördinaten, v naar boven) en een rode stip voor de auto.
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.track, this.car, this.ghost, [this.opponents = const []]);
+  _MinimapPainter(this.track, this.car, this.ghost, [this.opponents = const {}]);
 
   final List<Offset> track;
   final Offset? car;
   final Offset? ghost;
-  final List<Offset> opponents; // PvP
+  final Map<String, Offset> opponents; // PvP (oranje) en bots (grijs, uid "bot…")
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -959,8 +1111,9 @@ class _MinimapPainter extends CustomPainter {
     if (ghost != null) {
       canvas.drawCircle(map(ghost!), 4.5, Paint()..color = const Color(0xCC7FD1FF));
     }
-    for (final o in opponents) {
-      canvas.drawCircle(map(o), 5, Paint()..color = const Color(0xFFFFB347));
+    for (final e in opponents.entries) {
+      final bot = e.key.startsWith('bot');
+      canvas.drawCircle(map(e.value), bot ? 4 : 5, Paint()..color = bot ? const Color(0xFFDDDDDD) : const Color(0xFFFFB347));
     }
     if (car != null) {
       final c = map(car!);

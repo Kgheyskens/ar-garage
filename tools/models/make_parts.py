@@ -97,12 +97,31 @@ MAT = {
     'light_red': M('light_red', (1, 0.08, 0.06), 0.0, 0.2, emissive=[1.0, 0.05, 0.03]),
     'caliper_red': M('caliper_red', (0.8, 0.05, 0.06), 0.2, 0.3),
     'caliper_yellow': M('caliper_yellow', (0.95, 0.75, 0.05), 0.2, 0.3),
+    # limited edition (seizoensbeloningen)
+    'fir': M('fir', (0.05, 0.3, 0.13), 0.0, 0.7),
+    'trunk': M('trunk', (0.32, 0.2, 0.1), 0.0, 0.8),
+    'snow': M('snow', (0.97, 0.98, 1.0), 0.0, 0.5),
+    'candy_red': M('candy_red', (0.85, 0.04, 0.08), 0.1, 0.18),
+    'candy_white': M('candy_white', (0.97, 0.96, 0.95), 0.1, 0.18),
+    'pumpkin': M('pumpkin', (0.95, 0.42, 0.05), 0.0, 0.45),
+    'stem': M('stem', (0.3, 0.32, 0.1), 0.0, 0.8),
+    'purple': M('purple', (0.36, 0.1, 0.55), 0.3, 0.35),
+    'wicker': M('wicker', (0.62, 0.42, 0.2), 0.0, 0.8),
+    'pastel_pink': M('pastel_pink', (1.0, 0.7, 0.82), 0.1, 0.35),
+    'pastel_blue': M('pastel_blue', (0.68, 0.86, 1.0), 0.1, 0.35),
+    'pastel_yellow': M('pastel_yellow', (1.0, 0.94, 0.55), 0.1, 0.35),
+    'pastel_green': M('pastel_green', (0.7, 0.98, 0.75), 0.1, 0.35),
+    'pastel_lilac': M('pastel_lilac', (0.82, 0.72, 1.0), 0.1, 0.35),
+    'light_gold': M('light_gold', (1, 0.8, 0.3), 0.0, 0.2, emissive=[1.0, 0.75, 0.25]),
+    'light_green': M('light_green', (0.2, 1, 0.35), 0.0, 0.2, emissive=[0.15, 1.0, 0.3]),
+    'light_blue': M('light_blue', (0.3, 0.55, 1), 0.0, 0.2, emissive=[0.25, 0.5, 1.0]),
+    'light_orange': M('light_orange', (1, 0.75, 0.2), 0.0, 0.2, emissive=[1.0, 0.7, 0.15]),
 }
 # Kleur per onderdeel (gratis, gekozen in de garage): Unity kleurt elk materiaal van een onderdeel
 # BEHALVE rubber, brake_disc, dark_inner, light*, caliper*, marker en fixed_* (zie CarRig.IsFixed).
 # fixed_<x> = zelfde look als <x>, maar blijft altijd zo (bv. het witte vlak van een dambord).
 for _k in list(MAT):
-    if _k in ('rubber', 'disc', 'inner', 'light', 'light_red') or _k.startswith('caliper'):
+    if _k in ('rubber', 'disc', 'inner') or _k.startswith(('caliper', 'light')):
         continue
     _m = MAT[_k]
     MAT['fixed_' + _k] = PBRMaterial(name='fixed_' + _m.name, baseColorFactor=_m.baseColorFactor,
@@ -790,6 +809,173 @@ def door_roundel():
     return out
 
 
+
+# ------------------------------------------------------------------ limited edition (seizoensuitdagingen)
+def ell(c, r, sub=2):
+    m = trimesh.creation.icosphere(subdivisions=sub, radius=1.0)
+    m.apply_scale(r)
+    m.apply_translation(c)
+    return m
+
+
+def rod(a, b, r, sections=10):
+    return trimesh.creation.cylinder(radius=r, segment=[a, b], sections=sections)
+
+
+def rack_top():
+    """hoogte van de dwarsliggers van roof_rack() (bovenkant)."""
+    return max(roof_y(20, -21), roof_y(-20, -21), roof_y(20, -1), roof_y(-20, -1)) + 3.6 + 0.5
+
+
+def xmas_tree_roof():
+    """kerstboompje rechtop in een rode bak op de dakdragers, met lichtjes en een ster."""
+    out = roof_rack()
+    y0 = rack_top()
+    zc = -11.0
+    out.append((box([0, y0 + 3, zc], [16, 6, 16]), 'fixed_red'))
+    out.append((box([0, y0 + 6.3, zc], [17, 0.8, 17]), 'fixed_gold'))
+    out.append((rod([0, y0 + 6, zc], [0, y0 + 10, zc], 2.2), 'fixed_trunk'))
+    layers = ((y0 + 9, 13.5, 15), (y0 + 17, 10.5, 13), (y0 + 24, 7.5, 12))
+    for y, r, h in layers:
+        m = trimesh.creation.cone(radius=r, height=h, sections=12)
+        m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi / 2, [1, 0, 0]))
+        m.apply_translation([0, y, zc])
+        out.append((m, 'fixed_fir'))
+    # ster bovenop (plat, naar voren gericht)
+    star = []
+    for k in range(10):
+        a = math.pi / 2 + k * math.pi / 5
+        rr = 4.2 if k % 2 == 0 else 1.9
+        star.append((math.cos(a) * rr, y0 + 37.5 + math.sin(a) * rr))
+    out.append((prism(star, zc - 0.8, zc + 0.8, axis='z'), 'light_gold'))
+    rng = np.random.default_rng(4)
+    cols = ['light_gold', 'light_red', 'light_green', 'light_blue']
+    k = 0
+    for y, r, h in layers:
+        for j in range(9):
+            t = rng.uniform(0.12, 0.7)
+            a = rng.uniform(0, 2 * math.pi)
+            rr = r * (1 - t) + 0.3
+            out.append((ell([math.cos(a) * rr, y + t * h, zc + math.sin(a) * rr], [1.1, 1.1, 1.1], 1), cols[k % 4]))
+            k += 1
+    return out
+
+
+def candy_wing():
+    """GT-vleugel in zuurstokstrepen (schuin rood/wit), rode steunen en eindplaten."""
+    items = gt_wing('fixed_candy_white', 16, chord=12, end_mat='fixed_candy_red')
+    wing_m = items[0][0]
+    out = []
+    n = 13
+    for k in range(n):
+        x0, x1 = -40 + k * 80 / n, -40 + (k + 1) * 80 / n
+        seg = cut(wing_m, [([x0, 0, -89], [1, 0, 0.45]), ([x1, 0, -89], [-1, 0, -0.45])])
+        if len(seg.faces):
+            out.append((seg, 'fixed_candy_red' if k % 2 else 'fixed_candy_white'))
+    for m, mat in items[1:]:
+        out.append((m, 'fixed_candy_red' if mat in ('black', 'fixed_candy_white') else mat))
+    return out
+
+
+def pumpkin_roof():
+    """pompoen met lichtgevend gezicht op de dakdragers."""
+    out = roof_rack()
+    c = np.array([0, rack_top() + 10.5, -11.0])
+    for k in range(5):
+        a = k * math.pi / 5
+        m = ell([0, 0, 0], [14, 11, 8.5])
+        m.apply_transform(trimesh.transformations.rotation_matrix(a, [0, 1, 0]))
+        m.apply_translation(c)
+        out.append((m, 'fixed_pumpkin'))
+    out.append((rod(c + [0, 9.5, 0], c + [1.5, 15, -1], 1.8, 8), 'fixed_stem'))
+    zf = c[2] + 13.6
+    face = [
+        [(-7.5, 2.0), (-2.5, 2.0), (-5.0, 6.5)],
+        [(2.5, 2.0), (7.5, 2.0), (5.0, 6.5)],
+        [(-1.2, -0.5), (1.2, -0.5), (0, 1.8)],
+        [(-9, -2.5), (9, -2.5), (6, -7), (3, -5), (0, -7.5), (-3, -5), (-6, -7)],
+    ]
+    for poly in face:
+        pts = [(x, c[1] + y) for x, y in poly]
+        out.append((prism(pts, zf - 1.5, zf + 0.4, axis='z'), 'light_orange'))
+    return out
+
+
+def bat_wing():
+    """vleugel in de vorm van een vleermuisvleugel: paars vlies met zwarte "botjes"."""
+    z_le = -86.0
+    y = deck(0, -92) + 17
+    half = [(0, z_le), (12, z_le + 1.5), (26, z_le + 0.5), (40, z_le - 2.5), (48, z_le - 5),
+            (41, z_le - 12), (34, z_le - 9.5), (27, z_le - 15.5), (20, z_le - 12.5), (12, z_le - 17.5), (5, z_le - 13.5), (0, z_le - 15.5)]
+    pts = half + [(-x, z) for x, z in reversed(half[1:-1])]
+    m = trimesh.creation.extrude_polygon(Polygon(pts).buffer(0), 1.3)
+    m.apply_transform(np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float))
+    m.invert()
+    m.apply_translation([0, y, 0])
+    m.fix_normals()
+    out = [(m, 'fixed_purple')]
+    for sx in (-1, 1):
+        for (x, z) in ((48, z_le - 5), (34, z_le - 9.5), (20, z_le - 12.5), (5, z_le - 13.5)):
+            out.append((rod([0, y + 1.6, z_le - 3], [sx * x, y + 1.6, z], 0.7, 8), 'fixed_black'))
+        out.append((ell([sx * 48, y + 1.5, z_le - 5], [1.6, 1.6, 1.6], 1), 'fixed_black'))
+        xs = sx * 12.5
+        out += [(q, 'fixed_black') for q in strut(xs, -93, deck(xs, -93), z_le - 6, y + 0.2)]
+    return out
+
+
+def egg_basket_roof():
+    """paasmand met eieren op de dakdragers."""
+    out = roof_rack()
+    y0 = rack_top()
+    zc = -11.0
+    basket = trimesh.creation.cylinder(radius=13, height=8, sections=28)
+    basket.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
+    basket.apply_scale([1.35, 1, 1])
+    basket.apply_translation([0, y0 + 4, zc])
+    out.append((basket, 'fixed_wicker'))
+    rim = trimesh.creation.cylinder(radius=13.6, height=1.4, sections=28)
+    rim.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
+    rim.apply_scale([1.35, 1, 1])
+    rim.apply_translation([0, y0 + 8, zc])
+    out.append((rim, 'fixed_bronze'))
+    handle = [(math.cos(t) * 16.5, y0 + 8 + math.sin(t) * 13, zc) for t in np.linspace(0, math.pi, 24)]
+    out.append((sweep([(-0.9, -0.9), (0.9, -0.9), (0.9, 0.9), (-0.9, 0.9)], handle), 'fixed_wicker'))
+    eggs = [(-9, 4, 'pastel_pink'), (0, 6, 'pastel_blue'), (9, 3, 'pastel_yellow'), (-4, -5, 'pastel_green'), (6, -5, 'pastel_lilac')]
+    for x, dz, mat in eggs:
+        e = ell([0, 0, 0], [4.2, 5.6, 4.2])
+        v = e.vertices
+        v[:, 0] *= 1 - 0.12 * np.clip(v[:, 1] / 5.6, 0, 1)
+        v[:, 2] *= 1 - 0.12 * np.clip(v[:, 1] / 5.6, 0, 1)
+        e.vertices = v
+        e.apply_transform(trimesh.transformations.rotation_matrix(math.radians(x * 1.5), [0, 0, 1]))
+        e.apply_translation([x, y0 + 9.5, zc + dz])
+        out.append((e, 'fixed_' + mat))
+    return out
+
+
+def easter_wing():
+    """pastelroze GT-vleugel met een paasei op elke eindplaat."""
+    items = gt_wing('fixed_pastel_pink', 16, chord=12, end_mat='fixed_pastel_blue')
+    out = [(m, 'fixed_pastel_lilac' if mat == 'black' else mat) for m, mat in items]
+    y = deck(0, -89 - 6) + 16
+    for sx in (-1, 1):
+        e = ell([sx * 40.5, y + 1, -95], [2.2, 8.5, 6.5])
+        out.append((e, 'fixed_pastel_yellow'))
+        band = ell([sx * 40.5, y + 1, -95], [2.4, 1.6, 6.7])
+        out.append((band, 'fixed_pastel_green'))
+    return out
+
+
+# key: (seizoen, superboost)
+LIMITED = {
+    'roof_xmas_tree': ('christmas', False),
+    'spoiler_candycane': ('christmas', True),
+    'roof_pumpkin': ('halloween', False),
+    'spoiler_batwing': ('halloween', True),
+    'roof_egg_basket': ('easter', False),
+    'spoiler_easter': ('easter', True),
+}
+
 # ------------------------------------------------------------------ catalogus
 # slot, naam, prijs (€), stats {grip, topSpeed, acceleration}, bouwfunctie
 S = lambda g=0, t=0, a=0: {'grip': g, 'topSpeed': t, 'acceleration': a}
@@ -853,6 +1039,13 @@ PARTS = [
     ('tint_light', 'tint', 'Ruittint · licht', 200, S(), lambda: {'SF_tint_1A1E24_0.78': []}),
     ('tint_dark', 'tint', 'Ruittint · donker', 300, S(), lambda: {'SF_tint_050607_0.96': []}),
     ('tint_blue', 'tint', 'Ruittint · blauw', 350, S(), lambda: {'SF_tint_0E2A55_0.82': []}),
+    # limited edition: enkel te winnen met seizoensuitdagingen (prijs 0, niet te koop). SUPER = boven 100.
+    ('roof_xmas_tree', 'roof', 'Kerstboom op het dak', 0, S(3, 2, 4), lambda: {'Roof': xmas_tree_roof()}),
+    ('spoiler_candycane', 'spoiler', 'Zuurstok-vleugel', 0, S(20, 8, 6), lambda: {'Spoiler': candy_wing()}),
+    ('roof_pumpkin', 'roof', 'Pompoen-dakbox', 0, S(2, 2, 5), lambda: {'Roof': pumpkin_roof()}),
+    ('spoiler_batwing', 'spoiler', 'Vleermuisvleugel', 0, S(12, 10, 18), lambda: {'Spoiler': bat_wing()}),
+    ('roof_egg_basket', 'roof', 'Paasmand', 0, S(4, 2, 3), lambda: {'Roof': egg_basket_roof()}),
+    ('spoiler_easter', 'spoiler', 'Paasei-vleugel', 0, S(16, 14, 10), lambda: {'Spoiler': easter_wing()}),
 ]
 
 
@@ -901,6 +1094,8 @@ if __name__ == '__main__':
             cars.remove('car_boxster')   # cabrio: geen dak
         catalog[key] = {'slot': slot, 'name': name, 'price': price, 'compatibleModelIds': cars,
                         'statModifiers': stats, 'assetKey': key}
+        if key in LIMITED:
+            catalog[key].update({'limited': True, 'season': LIMITED[key][0], 'superBoost': LIMITED[key][1]})
         print(f'{key:26s} {tris:7d} driehoeken')
-    if not only:
-        json.dump(catalog, open(os.path.join(OUT, 'parts.json'), 'w'), indent=1, ensure_ascii=False)
+    name = 'parts.json' if not only else 'parts_subset.json'
+    json.dump(catalog, open(os.path.join(OUT, name), 'w'), indent=1, ensure_ascii=False)

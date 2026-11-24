@@ -7,6 +7,7 @@ import '../data/repositories.dart' show NotEnoughCredits;
 import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
+import '../theme/season.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/stat_bars.dart';
 import '../widgets/btn_text.dart';
@@ -183,10 +184,16 @@ class _CarCard extends StatelessWidget {
               child: ColorFiltered(
                 // nog niet vrijgekocht: auto donkerder
                 colorFilter: owned ? const ColorFilter.mode(Colors.transparent, BlendMode.dst) : const ColorFilter.mode(Color(0x99000000), BlendMode.srcATop),
+                // in het actieve thema (bv. met kerstgewei, of de skin van het Cars-thema); anders de gewone render
                 child: Image.asset(
-                'assets/cars/${car.assetKey}.png',
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Icon(Icons.directions_car_filled, size: 120, color: Colors.white38),
+                  carImage(car.assetKey),
+                  key: ValueKey(carImage(car.assetKey)),
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Image.asset(
+                    'assets/cars/${car.assetKey}.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(Icons.directions_car_filled, size: 120, color: Colors.white38),
+                  ),
                 ),
               ),
             ),

@@ -27,6 +27,17 @@ public class FlutterMockPanel : MonoBehaviour
             if (GUILayout.Button("Race")) Send("loadScene", "{\"scene\":\"Race\"}");
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("5 bots")) Send("loadBots", "{\"count\":5,\"skill\":0.92}");
+            if (GUILayout.Button("geen bots")) Send("loadBots", "{\"count\":0}");
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label("Thema");
+            GUILayout.BeginHorizontal();
+            foreach (var t in new[] { "none", "christmas", "halloween", "easter" })
+                if (GUILayout.Button(t == "none" ? "geen" : t)) Send("setTheme", $"{{\"theme\":\"{t}\",\"carDeco\":true}}");
+            GUILayout.EndHorizontal();
+
             GUILayout.Label("Auto");
             foreach (var k in carKeys)
                 if (GUILayout.Button($"loadModel {k}")) Send("loadModel", $"{{\"assetKey\":\"{k}\"}}");

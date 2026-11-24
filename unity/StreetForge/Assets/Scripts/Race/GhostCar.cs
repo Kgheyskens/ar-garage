@@ -49,14 +49,18 @@ public class GhostCar
     public Transform Car => car;
 
     /// <summary>Maakt de doorschijnende auto en laadt de opname.</summary>
-    public void Load(int[] data, GameObject prefab, Transform parent, float length, Color tint)
+    public void Load(int[] data, GameObject prefab, Transform parent, float length, Color tint,
+                     Newtonsoft.Json.Linq.JObject parts = null, AssetCatalog catalog = null)
     {
         Clear();
         if (data == null || data.Length < 8) return;
         samples = data;
         GameObject go = prefab != null ? Object.Instantiate(prefab, parent, false) : PlaceholderCar.Create(parent, tint);
         go.name = "Ghost";
-        RaceController.ScaleToLength(go, length);
+        RaceController.ScaleToLength(go, length);   // zelfde volgorde als je eigen auto: eerst schalen
+        // dan de onderdelen van die build erop (spoiler, velgen, ...), daarna alles doorschijnend
+        var carRig = go.GetComponent<CarRig>();
+        if (carRig != null && parts != null && catalog != null) carRig.LoadConfig(null, null, parts, null, catalog);
         foreach (var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
         foreach (var rig in go.GetComponentsInChildren<CarRig>()) Object.Destroy(rig);
         var mat = GhostMaterial(tint);

@@ -42,6 +42,9 @@ public class CarRig : MonoBehaviour
     public string[] paintMaterialNames = Array.Empty<string>();
     [Tooltip("De lak zit in een textuur (bv. een zwarte auto): die weghalen zodat de gekozen kleur zichtbaar is")]
     public bool paintClearsTexture;
+    [Tooltip("Grootte van 1 UV-eenheid van de lak in autocoördinaten (printformaat), voor de grootte van de glitterschilfers. " +
+             "911: 0,008 (UV's van tools/models/add_uvs.py). Meten in een build lukt niet (meshes zijn daar niet leesbaar).")]
+    public float paintUvUnit = 0.008f;
 
     [Header("Slots (optioneel: zonder instelling gaat alles op de root)")]
     public SlotSetup[] slots = Array.Empty<SlotSetup>();
@@ -87,6 +90,14 @@ public class CarRig : MonoBehaviour
     Color paintColor = new(0.75f, 0.05f, 0.05f);
     bool hasColor;
     readonly List<(Renderer r, Material m)> paintMats = new();
+
+    /// <summary>De renderers van de carrosserie (lak), bv. om versiering op het dak te zetten.</summary>
+    public List<Renderer> BodyRenderers()
+    {
+        var list = new List<Renderer>();
+        foreach (var (r, _) in paintMats) if (r != null && !list.Contains(r)) list.Add(r);
+        return list;
+    }
     const float PartUv = 0.008f;   // onderdelen: 1 UV = 8 mm (make_parts.py), voor de grootte van de glitter
 
     void Awake()
@@ -191,7 +202,7 @@ public class CarRig : MonoBehaviour
         Finish = string.IsNullOrEmpty(finish) ? "gloss" : finish;
         paintColor = color;
         hasColor = true;
-        foreach (var (r, m) in paintMats) if (m) Paint(r, m, 0f, true);
+        foreach (var (r, m) in paintMats) if (m) Paint(r, m, paintUvUnit, true);
         foreach (var slot in partMats.Keys) Recolor(slot);
     }
 

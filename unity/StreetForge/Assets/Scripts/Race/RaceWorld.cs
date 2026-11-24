@@ -82,6 +82,7 @@ public class RaceWorld : MonoBehaviour
     RaceAudio sound;
     readonly GhostCar ghost = new();
     int[] ghostData;
+    JObject ghostCar;
 
     RaceQuality quality;
     RaceQuality Quality => quality != null ? quality : quality = gameObject.AddComponent<RaceQuality>();
@@ -96,7 +97,18 @@ public class RaceWorld : MonoBehaviour
     int? ghostLapLength;
     Color ghostTint = new(0.45f, 0.8f, 1f);
     float lastSlip;
+    float lastCrashHaptic, lastRumbleHaptic;   // trillen in Flutter (raceHaptic)
     float ghostClock;   // tijd sinds GO, loopt na de finish verder zodat de ghost ook uitrijdt
+
+    // ---- bots: computer-tegenstanders in een gewone race (zie BotCar)
+    readonly List<BotCar> bots = new();
+    int botCount;
+    float botSkill = 0.92f;
+    string[] botNames = { "Max", "Lotte", "Senna", "Noor", "Jules", "Mila", "Finn" };
+    static readonly string[] BotColors = { "#1E88E5", "#43A047", "#FDD835", "#8E24AA", "#FB8C00", "#00ACC1", "#F4511E", "#ECEFF1" };
+    static readonly string[] BotFinishes = { "metallic", "gloss", "pearl", "metallic", "gloss" };
+    bool BotsActive => botCount > 0 && !pvp;
+    int PlayerSlot => BotsActive ? Mathf.Min(3, botCount) : mySlot;   // met bots start je 4e (of achteraan)
 
     // sfeer van de AR-modus, om terug te zetten
     bool savedFog;
@@ -121,6 +133,8 @@ public class RaceWorld : MonoBehaviour
                 if ((string)p["mode"] == "live")
                 {
                     Enter();
+                    Quality.LevelChanged -= ApplyQuality;
+                    Quality.LevelChanged += ApplyQuality;
                     Quality.Begin((string)p["quality"]);
                 }
                 else
@@ -151,11 +165,18 @@ public class RaceWorld : MonoBehaviour
                 opponentConfigs.Clear();
                 ClearOpponents();
                 break;
+            case Msg.LoadBots:
+                botCount = pvp ? 0 : Mathf.Clamp(p["count"]?.Value<int>() ?? 0, 0, 7);
+                botSkill = Mathf.Clamp(p["skill"]?.Value<float>() ?? 0.92f, 0.6f, 1.1f);
+                if (p["names"] is JArray names && names.Count > 0) botNames = names.ToObject<string[]>();
+                if (phase != Phase.Off) { SpawnBots(); ResetToGrid(PlayerSlot); }
+                break;
             case Msg.LoadGhost:
                 ghostData = (p["samples"] as JArray)?.ToObject<int[]>();
                 // opgenomen op een circuit met een andere lengte? Dan klopt het pad niet meer
                 ghostLapLength = p["lapLength"]?.Value<int>();
                 if (ColorUtility.TryParseHtmlString((string)p["colorHex"] ?? "", out var gc)) ghostTint = gc;
+                ghostCar = p["car"] as JObject;   // de auto waarmee de ghost-tijd gereden is
                 if (phase != Phase.Off) LoadGhost();
                 break;
         }
@@ -218,9 +239,12 @@ public class RaceWorld : MonoBehaviour
             built[id] = live;
             Debug.Log($"[RaceWorld] circuit '{id}' gebouwd in {(Time.realtimeSinceStartup - t0) * 1000:0} ms, {live.Path.Count} punten, {live.Path.Length:0} m");
         }
+        // kerst/halloween/pasen-versiering (wordt per circuit en thema maar één keer gebouwd)
+        SeasonDecor.ApplyTrack(live, this, Season.Current);
 
         SpawnCar();
-        ResetToGrid(mySlot);
+        SpawnBots();
+        ResetToGrid(PlayerSlot);
 
         // AR-camera uit, eigen camera aan
         if (arCamera == null)
@@ -244,6 +268,12 @@ public class RaceWorld : MonoBehaviour
         RenderSettings.fogColor = fogColor;
         RenderSettings.fogStartDistance = 350f;
         RenderSettings.fogEndDistance = 1500f;
+        // seizoen: andere lucht, mist en zon + sneeuw/bloesem/vonkjes rond de camera
+        SeasonDecor.Atmosphere(Season.Current, chaseCam.GetComponent<Camera>(), skyColor, fogColor);
+        SeasonDecor.CameraFx(Season.Current, chaseCam.transform, this);
+        baseFogStart = RenderSettings.fogStartDistance;
+        baseFogEnd = RenderSettings.fogEndDistance;
+        if (quality != null) ApplyQuality(quality.Level);
 
         // liggend racen (Flutter vraagt hetzelfde aan; zo zijn ze het altijd eens)
         Screen.autorotateToPortrait = false;
@@ -280,11 +310,13 @@ public class RaceWorld : MonoBehaviour
         car = null;
         ghost.Clear();
         ClearOpponents();
+        ClearBots();
         if (sound != null) sound.engineOn = false;
         if (chaseCam != null) chaseCam.gameObject.SetActive(false);
         if (arCamera != null) arCamera.enabled = true;
         RenderSettings.fog = savedFog;
         RenderSettings.ambientLight = savedAmbient;
+        SeasonDecor.RestoreAtmosphere();
         Screen.orientation = ScreenOrientation.Portrait;
     }
 
@@ -332,6 +364,7 @@ public class RaceWorld : MonoBehaviour
         go.transform.localPosition = Vector3.zero;
         go.transform.localRotation = Quaternion.identity;
         RaceController.ScaleToLength(go, carLength);
+        SeasonDecor.DecorateCar(go, (n, c, sm, glow) => glow ? Unlit(n, c) : Lit(n, null, c, sm));
         car = go.transform;
         wheels = WheelSpinner.Attach(go);
     }
@@ -379,8 +412,11 @@ public class RaceWorld : MonoBehaviour
         if (ghostData == null || ghostData.Length < 8 || live == null) return;
         // opgenomen op een circuit met een andere lengte? Dan klopt het pad niet meer
         if (ghostLapLength.HasValue && ghostLapLength.Value != Mathf.RoundToInt(live.Layout.LapLength)) return;
-        var prefab = catalog != null ? catalog.Car(poster.Config.carKey) : null;
-        ghost.Load(ghostData, prefab, live.transform, carLength, ghostTint);
+        // de auto van wie de tijd reed (oude ghosts zonder auto: je eigen auto)
+        var key = (string)ghostCar?["carAssetKey"];
+        if (string.IsNullOrEmpty(key)) key = poster.Config.carKey;
+        var prefab = catalog != null ? catalog.Car(key) : null;
+        ghost.Load(ghostData, prefab, live.transform, carLength, ghostTint, ghostCar?["parts"] as JObject, catalog);
     }
 
     // ------------------------------------------------------------------ race
@@ -392,7 +428,8 @@ public class RaceWorld : MonoBehaviour
         if (countdown != null) StopCoroutine(countdown);
         lapsTotal = Mathf.Max(1, laps);
         bool fromFinish = phase == Phase.Finished || phase == Phase.Racing;
-        ResetToGrid(mySlot);
+        ResetToGrid(PlayerSlot);
+        BotsToGrid();
         if (fromFinish && chaseCam != null) chaseCam.SnapToTarget();
         foreach (var o in opponents.Values) o.Reset();   // nieuwe race: oude posities weg
         countdown = StartCoroutine(Countdown());
@@ -439,6 +476,7 @@ public class RaceWorld : MonoBehaviour
             // ghost = de hele race (alle rondes), niet één ronde
             ghostClock = raceTime;
             ghost.Record(raceTime, car.localPosition, heading);
+            StepBots(dt);
             UpdateProgress();
             ghost.Play(ghostClock);
             SendPvp(dt);
@@ -455,6 +493,8 @@ public class RaceWorld : MonoBehaviour
             speed = Mathf.MoveTowards(speed, 0f, 9f * dt);
             Drive(dt, Vector2.zero);
             ghostClock += dt;
+            raceClockAfter += dt;
+            StepBots(dt);   // de bots rijden hun race uit
             ghost.Play(ghostClock);
             SendPvp(dt);
             foreach (var o in opponents.Values) o.Play(ghostClock);
@@ -463,13 +503,14 @@ public class RaceWorld : MonoBehaviour
         wheels?.Spin(speed, dt);
         if (sound != null)
         {
-            float vMaxNow = Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f);
+            float vMaxNow = Mathf.LerpUnclamped(topSpeed.x, topSpeed.y, statSpeed / 100f);
             sound.speed01 = Mathf.Abs(speed) / vMaxNow;
             // op de grid mag je al optoeren
             sound.throttle = phase == Phase.Racing || phase == Phase.Countdown ? Mathf.Max(0, input.y) : 0f;
             sound.slip = lastSlip;
         }
-        if (chaseCam != null) chaseCam.speed01 = Mathf.Clamp01(speed / Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f));
+        if (dt > 0) fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / dt, 0.05f);
+        if (chaseCam != null) chaseCam.speed01 = Mathf.Clamp01(speed / Mathf.LerpUnclamped(topSpeed.x, topSpeed.y, statSpeed / 100f));
 
         telemetryTimer -= dt;
         if (telemetryTimer <= 0 && (phase == Phase.Racing || phase == Phase.Finished))
@@ -483,16 +524,25 @@ public class RaceWorld : MonoBehaviour
                 v = Round(lp.z / live.Scale),
                 gu = ghost.PosterPos(live.Scale)?.x,
                 gv = ghost.PosterPos(live.Scale)?.y,
-                // PvP: tegenstanders op de minimap [uid, u, v]
+                // PvP en bots: tegenstanders op de minimap [uid, u, v]
                 opp = OpponentDots(),
+                // positie in de race (met bots): P pos / of
+                pos = BotsActive ? Position() : (int?)null,
+                of = BotsActive ? bots.Count + 1 : (int?)null,
+                fps = Mathf.RoundToInt(fpsSmooth),   // om te meten op de gsm (zichtbaar in een debug-build)
             });
         }
     }
 
     List<object[]> OpponentDots()
     {
-        if (opponents.Count == 0) return null;
+        if (opponents.Count == 0 && bots.Count == 0) return null;
         var l = new List<object[]>();
+        for (int k = 0; k < bots.Count; k++)
+        {
+            var lp = bots[k].Car.localPosition;
+            l.Add(new object[] { $"bot{k}", Round(lp.x / live.Scale), Round(lp.z / live.Scale) });
+        }
         foreach (var o in opponents.Values)
         {
             var pp = o.PosterPos(live.Scale);
@@ -523,10 +573,10 @@ public class RaceWorld : MonoBehaviour
     void Drive(float dt, Vector2 inp)
     {
         var path = live.Path;
-        float vMax = Mathf.Lerp(topSpeed.x, topSpeed.y, statSpeed / 100f);
-        float acc = Mathf.Lerp(acceleration.x, acceleration.y, statAcc / 100f);
-        float maxSteer = Mathf.Lerp(steerRate.x, steerRate.y, statGrip / 100f);
-        float gripBonus = Mathf.Lerp(0.9f, 1.1f, statGrip / 100f);
+        float vMax = Mathf.LerpUnclamped(topSpeed.x, topSpeed.y, statSpeed / 100f);
+        float acc = Mathf.LerpUnclamped(acceleration.x, acceleration.y, statAcc / 100f);
+        float maxSteer = Mathf.LerpUnclamped(steerRate.x, steerRate.y, statGrip / 100f);
+        float gripBonus = Mathf.LerpUnclamped(0.9f, 1.1f, statGrip / 100f);
 
         nearest = path.Nearest(car.localPosition, nearest);
         path.ClosestOnCenter(car.localPosition, nearest, out float dist, out int side);
@@ -548,6 +598,12 @@ public class RaceWorld : MonoBehaviour
         if (sound != null)
             sound.rumble = surface == Surface.Road ? 0f : (surface == Surface.Kerb ? 0.6f : 0.9f) * Mathf.Clamp01(Mathf.Abs(speed) / 15f);
         speed = Mathf.Max(speed, -9f);
+        // kerbs/grind/gras: zacht trillen zolang je erover rijdt
+        if (surface != Surface.Road && Mathf.Abs(speed) > 8f && Time.time - lastRumbleHaptic > 0.15f)
+        {
+            lastRumbleHaptic = Time.time;
+            FlutterBridge.Send(Msg.RaceHaptic, new { kind = surface == Surface.Kerb ? "kerb" : "offroad", strength = Round(Mathf.Clamp01(Mathf.Abs(speed) / vMax)) });
+        }
 
         steer = Mathf.Lerp(steer, Mathf.Clamp(inp.x, -1f, 1f), 1f - Mathf.Exp(-steerSmoothing * dt));
         float v = Mathf.Abs(speed) / vMax;
@@ -570,6 +626,12 @@ public class RaceWorld : MonoBehaviour
             var newFwd = Vector3.Slerp(fwd, along, 0.4f);
             heading = Mathf.Atan2(newFwd.x, newFwd.z) * Mathf.Rad2Deg;
             if (sound != null && Mathf.Abs(speed) > 6f) sound.Thud(Mathf.Abs(speed) / vMax);
+            // trillen in Flutter (max. ~3 keer per seconde)
+            if (Mathf.Abs(speed) > 6f && Time.time - lastCrashHaptic > 0.3f)
+            {
+                lastCrashHaptic = Time.time;
+                FlutterBridge.Send(Msg.RaceHaptic, new { kind = "crash", strength = Round(Mathf.Clamp01(Mathf.Abs(speed) / vMax)) });
+            }
             speed *= 0.6f;
         }
         pos.y = 0;
@@ -609,7 +671,10 @@ public class RaceWorld : MonoBehaviour
                 {
                     totalMs = Mathf.RoundToInt(raceTime * 1000),
                     bestLapMs = Mathf.RoundToInt(bestLap * 1000),
+                    // met bots: einduitslag (wie nog onderweg is krijgt een geschatte tijd)
+                    standings = BotsActive ? Standings() : null,
                 });
+                raceClockAfter = raceTime;
                 // de volledige race als ghost; Flutter bewaart ze als ze sneller is dan je vorige
                 FlutterBridge.Send(Msg.GhostRecorded, new
                 {
@@ -620,6 +685,135 @@ public class RaceWorld : MonoBehaviour
                 });
             }
         }
+    }
+
+    // ------------------------------------------------------------------ bots
+
+    float raceClockAfter;   // racetijd die na de finish van de speler verder loopt (voor de bots)
+    readonly List<(float, float, float)> others = new();   // hergebruikt (geen afval per frame)
+    float baseFogStart = 350f, baseFogEnd = 1500f, fpsSmooth = 60f;
+
+    /// <summary>Beeldkwaliteit: lager = minder ver kijken (mist ervoor), en op Zuinig geen deeltjes.
+    /// Het publiek blijft altijd volledig (één draw call per rij, zie SeasonDecor.Crowd).</summary>
+    void ApplyQuality(int level)
+    {
+        if (chaseCam == null || phase == Phase.Off) return;
+        var cam = chaseCam.GetComponent<Camera>();
+        float far = level == 0 ? 1800f : level == 1 ? 900f : 600f;
+        if (cam != null) cam.farClipPlane = far;
+        RenderSettings.fogEndDistance = Mathf.Min(baseFogEnd, far * 0.9f);
+        RenderSettings.fogStartDistance = Mathf.Min(baseFogStart, RenderSettings.fogEndDistance * 0.45f);
+        var fx = chaseCam.transform.Find("SeasonFx");
+        if (fx != null) fx.gameObject.SetActive(level < 2);
+    }
+
+    void SpawnBots()
+    {
+        ClearBots();
+        if (!BotsActive || live == null) return;
+        var cfg = poster.Config;
+        var keys = new List<string>();
+        if (catalog != null) foreach (var e in catalog.cars) if (e.prefab != null) keys.Add(e.assetKey);
+        for (int k = 0; k < botCount; k++)
+        {
+            var rnd = new System.Random(k * 7919 + (live.TrackId ?? "").Length);
+            string key = keys.Count > 0 ? keys[rnd.Next(keys.Count)] : cfg.carKey;
+            var prefab = catalog != null ? catalog.Car(key) : null;
+            GameObject go;
+            if (prefab != null)
+            {
+                go = Instantiate(prefab, live.transform, false);
+                var rig = go.GetComponent<CarRig>();
+                if (rig != null) rig.LoadConfig(BotColors[k % BotColors.Length], BotFinishes[k % BotFinishes.Length], null, null, catalog);
+            }
+            else
+            {
+                ColorUtility.TryParseHtmlString(BotColors[k % BotColors.Length], out var c);
+                go = PlaceholderCar.Create(live.transform, c);
+            }
+            go.name = $"Bot_{k}";
+            foreach (var col in go.GetComponentsInChildren<Collider>(true)) Destroy(col);
+            RaceController.ScaleToLength(go, carLength);
+            SeasonDecor.DecorateCar(go, (n, c, sm, glow) => glow ? Unlit(n, c) : Lit(n, null, c, sm));
+            // de bots gebruiken de stats van jouw auto, met een eigen "skill" rond het gekozen niveau
+            float skill = botSkill * (0.94f + 0.12f * k / Mathf.Max(1, botCount - 1));
+            string name = botNames[k % botNames.Length];
+            bots.Add(new BotCar(name, key, go.transform, live, this, cfg.grip, cfg.topSpeed, cfg.acceleration, skill, k + 1));
+        }
+        BotsToGrid();
+    }
+
+    /// <summary>Bots op de grid, rond de speler (die start op PlayerSlot).</summary>
+    void BotsToGrid()
+    {
+        int slot = 0;
+        foreach (var b in bots)
+        {
+            if (slot == PlayerSlot) slot++;
+            // zelfde plek als LiveTrack.GridSlot: 12 m + 8 m per plaats achter de lijn, afwisselend links/rechts
+            b.ResetToGrid(12f + slot * 8f, slot % 2 == 0 ? -2.4f : 2.4f);
+            slot++;
+        }
+        raceClockAfter = 0;
+    }
+
+    void StepBots(float dt)
+    {
+        if (bots.Count == 0) return;
+        float t = phase == Phase.Finished ? raceClockAfter : raceTime;
+        var me = PlayerState();
+        foreach (var b in bots)
+        {
+            others.Clear();
+            others.Add(me);
+            foreach (var o in bots) if (o != b) others.Add((o.S, o.Lane, o.Speed));
+            b.Step(dt, others, lapsTotal, t);
+        }
+        // LOD: veraf een blokmodel (camera in de lokale ruimte van het circuit)
+        if (chaseCam != null)
+        {
+            var camLocal = live.transform.InverseTransformPoint(chaseCam.transform.position);
+            foreach (var b in bots) b.UpdateLod(camLocal);
+        }
+    }
+
+    /// <summary>Voortgang van de speler in dezelfde eenheden als de bots: (afstand, strook, snelheid).</summary>
+    (float s, float lane, float speed) PlayerState()
+    {
+        var path = live.Path;
+        float s = progress * (path.Length / path.Count);
+        path.ClosestOnCenter(car.localPosition, nearest, out float d, out int side);
+        return (s, d * side, speed);
+    }
+
+    int Position()
+    {
+        float me = PlayerState().s;
+        int pos = 1;
+        foreach (var b in bots) if (b.S > me) pos++;
+        return pos;
+    }
+
+    /// <summary>Einduitslag bij de finish van de speler: bots die al binnen zijn, dan jij, dan de rest (geschat).</summary>
+    List<object> Standings()
+    {
+        var list = new List<(string name, string car, float t, bool you, bool est)>
+        {
+            ("Jij", poster.Config.carKey, raceTime, true, false),
+        };
+        foreach (var b in bots)
+            list.Add((b.Name, b.CarKey, b.EstimatedFinish(lapsTotal, raceTime), false, !b.FinishTime.HasValue));
+        list.Sort((a, b) => a.t.CompareTo(b.t));
+        var result = new List<object>();
+        foreach (var e in list)
+            result.Add(new { name = e.name, car = e.car, ms = Mathf.RoundToInt(e.t * 1000), you = e.you, estimated = e.est });
+        return result;
+    }
+
+    void ClearBots()
+    {
+        foreach (var b in bots) b.Destroy();
+        bots.Clear();
     }
 
     // ------------------------------------------------------------------ editor

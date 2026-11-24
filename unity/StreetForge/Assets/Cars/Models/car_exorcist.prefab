@@ -51,6 +51,7 @@ MonoBehaviour:
   paintMaterialNames:
   - Hennessey_CamaroExorcistRewardRecycled_2017Paint_Material
   paintClearsTexture: 1
+  paintUvUnit: 0.2059
   slots: []
   fitParts: 1
   frontWheel: {x: 0.0355, y: 0.0152, z: 0.0641, w: 0.0152}
@@ -71,15 +72,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalScale.x
-      value: 4.4383984
+      value: 4.438399
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalScale.y
-      value: 4.4383984
+      value: 4.438399
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalScale.z
-      value: 4.4383984
+      value: 4.438399
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalPosition.x
@@ -87,11 +88,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.0002909638
+      value: 0.00029096566
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.00072202086
+      value: 0.0007220134
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 801d08432cae4134fa1e378522cdeba5, type: 3}
       propertyPath: m_LocalRotation.w

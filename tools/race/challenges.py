@@ -33,6 +33,21 @@ LIST = [
     ('busje_monaco', 'car_sprinter', 'monaco', 'Busje door Monaco (echt waar)', 6000),
 ]
 
+# seizoensuitdagingen: enkel speelbaar tijdens dat thema; beloning = credits + limited-edition laks/onderdelen
+# (id, seizoen, auto, circuit, titel, credits, onderdelen, laks)
+SEASONAL = [
+    ('xmas_sneeuwrit', 'christmas', 'car_porsche', 'spa', 'Sneeuwrit door Spa', 2000, [], ['xmas_snowpearl']),
+    ('xmas_cadeau', 'christmas', 'car_sprinter', 'hungaroring', 'Cadeautjes rondbrengen', 3000, ['roof_xmas_tree'], ['xmas_red_glitter']),
+    ('xmas_zuurstok', 'christmas', 'car_exorcist', 'monaco', 'Kerstrace in Monaco', 5000, ['spoiler_candycane'], []),
+    ('hw_pompoen', 'halloween', 'car_camaro', 'zandvoort', 'Pompoenrace in de duinen', 2000, [], ['hw_pumpkin']),
+    ('hw_spookrit', 'halloween', 'car_boxster', 'marinabay', 'Spookrit door Singapore', 3000, ['roof_pumpkin'], ['hw_witch_glitter']),
+    ('hw_vleermuis', 'halloween', 'car_exorcist', 'jeddah', 'Vleermuizen boven Jeddah', 5000, ['spoiler_batwing'], []),
+    ('easter_eierzoek', 'easter', 'car_boxster', 'imola', 'Eieren zoeken in Imola', 2000, [], ['easter_pink']),
+    ('easter_mand', 'easter', 'car_sprinter', 'interlagos', 'Paasmand naar São Paulo', 3000, ['roof_egg_basket'], ['easter_mint']),
+    ('easter_haas', 'easter', 'car_porsche', 'monaco', 'Haasje-over in Monaco', 5000, ['spoiler_easter'], []),
+]
+SEASON_NL = {'christmas': 'Kerst', 'halloween': 'Halloween', 'easter': 'Pasen'}
+
 out = {}
 for i, (cid, car, tr, title, reward) in enumerate(LIST):
     laps = tracks[tr]['laps']
@@ -42,12 +57,23 @@ for i, (cid, car, tr, title, reward) in enumerate(LIST):
                 'reward': reward, 'order': i,
                 'description': f"Rij {laps} rondes {tracks[tr]['name']} met de {cars[car]['brand']} {cars[car]['model']} in minder dan {int(target // 60)}:{target % 60:04.1f}."}
     print(f'{cid:20s} ideaal {ideal:6.1f} s  doel {target:6.1f} s  +{reward}')
+for i, (cid, season, car, tr, title, reward, rparts, rcols) in enumerate(SEASONAL):
+    laps = tracks[tr]['laps']
+    ideal = race_time(base(car), TR[tr], laps)
+    target = math.ceil(ideal * SLACK * 2) / 2
+    items = [parts[p]['name'] for p in rparts] + [seed['colors'][c]['name'] for c in rcols]
+    out[cid] = {'title': title, 'carId': car, 'trackId': tr, 'laps': laps, 'targetMs': int(target * 1000),
+                'reward': reward, 'order': 100 + i, 'season': season, 'rewardParts': rparts, 'rewardColors': rcols,
+                'description': f"{SEASON_NL[season]}-uitdaging: rij {laps} rondes {tracks[tr]['name']} met de {cars[car]['brand']} {cars[car]['model']} "
+                               f"in minder dan {int(target // 60)}:{target % 60:04.1f}. Limited edition: {', '.join(items)}."}
+    print(f'{cid:20s} ideaal {ideal:6.1f} s  doel {target:6.1f} s  +{reward} {items}')
 seed['challenges'] = out
 json.dump(seed, open(SEED, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
 # ---------------------------------------------------------------- beste build per auto
 by_slot = {}
 for k, p in parts.items():
+    if p.get('limited'): continue   # limited edition telt niet mee voor de "beste build" (die is te koop)
     m = p['statModifiers']
     if not any(m.values()): continue
     by_slot.setdefault(p['slot'], []).append((k, (m.get('grip', 0), m.get('topSpeed', 0), m.get('acceleration', 0))))

@@ -13,6 +13,8 @@ class MsgType {
   static const startRace = 'startRace';
   static const steer = 'steer';
   static const setCameraMode = 'setCameraMode';
+  static const setTheme = 'setTheme';
+  static const loadBots = 'loadBots'; // {count, skill, names}: computer-tegenstanders // {theme: none|christmas|halloween|easter, carDeco}
 
   // Unity → Flutter
   static const sceneReady = 'sceneReady';
@@ -29,6 +31,7 @@ class MsgType {
   static const ghostRecorded = 'ghostRecorded';
   static const raceCountdown = 'raceCountdown';
   static const raceTelemetry = 'raceTelemetry';
+  static const raceHaptic = 'raceHaptic'; // {kind: crash|kerb|offroad, strength 0..1}
   // PvP
   static const loadOpponent = 'loadOpponent';
   static const opponentSamples = 'opponentSamples';

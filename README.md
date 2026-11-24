@@ -21,6 +21,9 @@ Scan een schaalautootje (Model Target) en pas de echte auto aan in AR; scan een 
 - **AR Garage** (Vuforia **Model Target**): scan het schaalautootje, het 3D-model van de echte auto verschijnt erop; wissel kleur, velgen, spoiler, … en bewaar je build in Firestore.
 - **AR Race** (Vuforia **Image Target**): scan een poster van Spa-Francorchamps, Zandvoort of Monza en race met je eigen build — in AR op tafel of met een 3rd-person chase-camera. Onderdelen beïnvloeden grip, topsnelheid en acceleratie. Rondetijden gaan naar Firestore.
 - **Leaderboard** per circuit, **community** met gedeelde builds en likes.
+- **Thema's**: seizoenen (kerst, halloween, pasen) automatisch volgens de datum, plus de vaste thema's Toon, Woestijn en Cars (andere automodellen als skin). Andere kleuren en animaties in de app, versiering in de AR-garage en op de circuits, accessoires op je auto en een eigen app-icoon (Android).
+- **Seizoensuitdagingen** met limited-edition laks en onderdelen; sommige onderdelen hebben een **SUPERboost** (stats boven 100).
+- **Trillen** in de race (crash, kerbs, start, rondes), uit te zetten in Instellingen.
 - Flutter en Unity praten via JSON-berichten (`FlutterBridge` ↔ `UnityBridge`).
 
 ## Structuur
@@ -95,6 +98,11 @@ Zonder Unity-export: zet `lib/unity/unity_backend.dart` op `real_unity_stub.dart
 - [ ] Afwerking + demovideo
 
 ## Bronnen en licenties
+
+**Thema "Cars" (skins, aangeleverd door de gebruiker, CC BY 4.0 volgens Sketchfab):**
+- "Sally Carrera", "Lightning McQueen (Xbox 360)" en "Doc Hudson (The Fabulous Hudson Hornet)" door DinseyPixarCarsModels (https://sketchfab.com/DinseyPixarCarsModels)
+- "Ramone" en "Fillmore" door LukeMcQueen02 (https://sketchfab.com/lukemcqueen02)
+- Bronlinks per model in `unity/StreetForge/Assets/Cars/Skins/cars/*_LICENSE.txt`. Cars-personages zijn eigendom van Disney/Pixar; enkel voor privégebruik in dit schoolproject.
 
 - Circuit-layouts: [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT-licentie (zie `tools/circuits/`). De posters zijn eigen ontwerpen; StreetForge is niet verbonden met Formule 1 of de circuits.
 - Porsche-overlay (`unity/StreetForge/Assets/Cars/Porsche/car_porsche.glb`): gebaseerd op ["(FREE) Porsche 911 Carrera 4S"](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf) door [Karol Miklas](https://sketchfab.com/karolmiklas), CC BY-SA 4.0. Aangepast (geschaald, vereenvoudigd, materialen) met `tools/models/prep_porsche.py`; de aangepaste versie valt onder dezelfde licentie.

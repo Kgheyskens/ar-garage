@@ -12,6 +12,8 @@ public static class Msg
     public const string StartRace = "startRace";
     public const string Steer = "steer";
     public const string SetCameraMode = "setCameraMode";
+    public const string SetTheme = "setTheme";
+    public const string LoadBots = "loadBots";   // {count 0..7, skill ~0.85..1.0, names[]} → computer-tegenstanders   // {theme: none|christmas|halloween|easter, carDeco: bool}
 
     // Unity → Flutter
     public const string SceneReady = "sceneReady";
@@ -28,6 +30,7 @@ public static class Msg
     public const string GhostRecorded = "ghostRecorded";
     public const string RaceCountdown = "raceCountdown";
     public const string RaceTelemetry = "raceTelemetry";
+    public const string RaceHaptic = "raceHaptic";   // Unity → Flutter: {kind: crash|kerb|offroad, strength 0..1}
     // PvP
     public const string LoadOpponent = "loadOpponent";        // Flutter → Unity
     public const string OpponentSamples = "opponentSamples";  // Flutter → Unity

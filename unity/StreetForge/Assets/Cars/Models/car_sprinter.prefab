@@ -51,6 +51,7 @@ MonoBehaviour:
   paintMaterialNames:
   - CarPaint
   paintClearsTexture: 0
+  paintUvUnit: 0.008
   slots: []
   fitParts: 1
   frontWheel: {x: 0.0269, y: 0.012, z: 0.0745, w: 0.012}
@@ -71,19 +72,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.00080085173
+      value: 0.00077049783
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.00080085173
+      value: 0.00077049783
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.00080085173
+      value: 0.00077049783
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.03874517
+      value: 0.037276648
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalPosition.y
@@ -91,7 +92,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.10677775
+      value: 0.10678617
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 917031b5248e17a41a316ad2e60b814c, type: 3}
       propertyPath: m_LocalRotation.w

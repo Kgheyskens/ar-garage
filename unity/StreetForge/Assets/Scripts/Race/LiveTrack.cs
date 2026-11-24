@@ -23,6 +23,53 @@ public class LiveTrack : MonoBehaviour
     readonly List<Renderer> lightsOn = new();
     Material lightOff, lightRed;
 
+    // ---- seizoensthema (zie SeasonDecor): versiering + andere grond/bomen
+    [System.NonSerialized] public GameObject seasonRoot;
+    [System.NonSerialized] public string seasonTheme;   // null = nog niets toegepast (ook "none" bouwt publiek)
+    Material standMat, roofMat, crowdMat, stripeMat;
+    Color standColor, roofColor;
+
+    /// <summary>De tribunes: middelpunt van de onderste trede, rijrichting, richting weg van de baan, lengte.
+    /// SeasonDecor zet hier het publiek op.</summary>
+    public readonly List<(Vector3 basePos, Vector3 d, Vector3 r, float len)> Stands = new();
+    public const int StandRows = 8;
+    /// <summary>Bovenkant (midden) van trede 'row' van een tribune.</summary>
+    public static Vector3 RowTop((Vector3 basePos, Vector3 d, Vector3 r, float len) st, int row) =>
+        st.basePos + st.r * (row * 1.4f + 0.7f) + Vector3.up * (row * 0.8f + 0.81f);
+
+    /// <summary>Kleur van tribunes/pitgebouw en daken, en het publiek-textuur (achterste rijen), per thema.</summary>
+    public void StandStyle(Color? stand, Color? roof, Texture crowd)
+    {
+        void Set(Material m, Color c) { if (m == null) return; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); m.color = c; }
+        Set(standMat, stand ?? standColor);
+        Set(roofMat, roof ?? roofColor);
+        if (crowdMat != null && crowd != null)
+        {
+            if (crowdMat.HasProperty("_BaseMap")) crowdMat.SetTexture("_BaseMap", crowd);
+            crowdMat.mainTexture = crowd;
+        }
+    }
+    Material groundMat, leavesMat;
+    Texture grassTex;
+    Color leavesColor;
+
+    public float BarrierHeight(int i, int side) => (side > 0 ? gravelR : gravelL)[Path.Wrap(i)] ? 1.1f : 0.9f;
+
+    /// <summary>Andere grond (bv. sneeuw) en boomkleur (herfst, bloesem). ground = null: gewoon gras.</summary>
+    public void SeasonLook(Texture ground, Color groundTint, Color leaves)
+    {
+        if (groundMat != null)
+        {
+            var t = ground != null ? ground : grassTex;
+            if (groundMat.HasProperty("_BaseMap")) groundMat.SetTexture("_BaseMap", t);
+            groundMat.mainTexture = t;
+            if (groundMat.HasProperty("_BaseColor")) groundMat.SetColor("_BaseColor", groundTint);
+        }
+        if (leavesMat != null && leavesMat.HasProperty("_BaseColor")) leavesMat.SetColor("_BaseColor", leaves);
+    }
+
+    public void ResetSeasonLook() => SeasonLook(null, Color.white, leavesColor);
+
     // ------------------------------------------------------------------ vragen tijdens het rijden
 
     public float BarrierDistance(int i, int side) => side > 0 ? barrierR[Path.Wrap(i)] : barrierL[Path.Wrap(i)];
@@ -164,6 +211,13 @@ public class LiveTrack : MonoBehaviour
         var bark = art.Lit("Bark", null, new Color(0.3f, 0.2f, 0.12f), 0.05f);
         lightOff = art.Unlit("LightOff", new Color(0.18f, 0.02f, 0.02f));
         lightRed = art.Unlit("LightRed", new Color(1f, 0.08f, 0.05f));
+        standMat = concrete; standColor = concrete.color;
+        roofMat = red; roofColor = red.color;
+        crowdMat = crowd;
+        groundMat = grass;
+        grassTex = grass.mainTexture;
+        leavesMat = leaves;
+        leavesColor = leaves.HasProperty("_BaseColor") ? leaves.GetColor("_BaseColor") : leaves.color;
 
         BuildGround(grass);
         BuildRoad(asphalt);
@@ -352,7 +406,11 @@ public class LiveTrack : MonoBehaviour
             var d = Path.Direction(i);
             var r = Path.Right(i) * side;
             const float len = 55f;
-            var basePos = Path.Point(i) + r * SafeOffset(i, side, BarrierDistance(i, side) + 6f, len / 2f, 14f);
+            // de hele tribune (13 m diep) moet vrij liggen, anders komt er geen
+            float off = SafeOffset(i, side, BarrierDistance(i, side) + 6f, len / 2f, 6f, 13f);
+            if (off < 0f) continue;
+            var basePos = Path.Point(i) + r * off;
+            Stands.Add((basePos, d, r, len));
             for (int row = 0; row < 8; row++)
             {
                 var c = basePos + r * (row * 1.4f + 0.7f) + Vector3.up * (row * 0.8f + 0.4f);
@@ -382,7 +440,9 @@ public class LiveTrack : MonoBehaviour
         int pi = IndexAtArc(-20f);
         var pd = Path.Direction(pi);
         var pr = Path.Right(pi) * o;
-        var pc = Path.Point(pi) + pr * (SafeOffset(pi, o, BarrierDistance(pi, o) + 4f, 45f, 6f) + 5f);
+        float pitOff = SafeOffset(pi, o, BarrierDistance(pi, o) + 4f, 45f, 4f, 10f);
+        if (pitOff < 0f) return;   // geen plek: dan geen pitgebouw
+        var pc = Path.Point(pi) + pr * (pitOff + 5f);
         // lichte gevel met donkere garagepoorten, rode band en een wit dak
         pit.Box(pc + Vector3.up * 3.5f, new Vector3(10f, 7f, 90f), pd);
         pit.Create("PitBuilding", transform, concrete);
@@ -395,26 +455,28 @@ public class LiveTrack : MonoBehaviour
         stripe.Create("PitStripe", transform, red);
     }
 
-    /// <summary>Hoe ver een recht gebouw (halve lengte 'halfLen' langs de weg) van punt i moet staan
-    /// zodat het nergens dichter dan 'margin' meter bij een wegrand komt (ook als de baan verderop draait).</summary>
-    float SafeOffset(int i, int side, float offset, float halfLen, float margin)
+    /// <summary>Hoe ver een recht gebouw (halve lengte 'halfLen' langs de weg, 'depth' meter diep) van punt i
+    /// moet staan zodat het nergens dichter dan 'margin' meter bij een wegrand of vangrail komt, ook niet als
+    /// de baan verderop terugdraait (haarspeld, parallel stuk). -1 = geen plek gevonden: dan niet bouwen.</summary>
+    float SafeOffset(int i, int side, float offset, float halfLen, float margin, float depth)
     {
         var d = Path.Direction(i);
         var r = Path.Right(i) * side;
-        for (int tries = 0; tries < 12; tries++)
+        for (int tries = 0; tries < 14; tries++)
         {
             bool ok = true;
-            for (float a = -halfLen; a <= halfLen && ok; a += 5f)
-            {
-                var q = Path.Point(i) + d * a + r * offset;
-                int n = Path.Nearest(q);
-                Path.ClosestOnCenter(q, n, out float dist, out _);
-                if (dist < HalfWidth + margin) ok = false;
-            }
+            for (float a = -halfLen; a <= halfLen && ok; a += 4f)
+                for (float dd = 0f; dd <= depth && ok; dd += 3f)
+                {
+                    var q = Path.Point(i) + d * a + r * (offset + dd);
+                    int n = Path.Nearest(q);
+                    Path.ClosestOnCenter(q, n, out float dist, out int s2);
+                    if (dist < Mathf.Max(HalfWidth + 2f, BarrierDistance(n, s2)) + margin) ok = false;
+                }
             if (ok) return offset;
             offset += 6f;
         }
-        return offset;
+        return -1f;
     }
 
     // ---- bomen rondom (niet te dicht bij de baan)
@@ -503,11 +565,65 @@ public class MeshBuilder
         }
     }
 
+    /// <summary>Maakt het object. Strekt de mesh zich over het hele circuit uit (groter dan ChunkSize),
+    /// dan wordt hij in vakken van ChunkSize × ChunkSize meter opgesplitst: wat niet in beeld is, tekent
+    /// de gsm dan niet (frustum culling werkt per object). Scheelt veel op zwakke toestellen.</summary>
     public GameObject Create(string name, Transform parent, Material mat)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         if (v.Count == 0) return go;
+        var b = new Bounds(v[0], Vector3.zero);
+        foreach (var p in v) b.Encapsulate(p);
+        if (Mathf.Max(b.size.x, b.size.z) <= ChunkSize * 1.5f)
+        {
+            Attach(go, name, v, uv, t, mat);
+            return go;
+        }
+        // driehoeken per vak verdelen (op hun middelpunt) en per vak opnieuw nummeren
+        var cells = new Dictionary<(int, int), (List<Vector3> v, List<Vector2> uv, List<int> t, Dictionary<int, int> map)>();
+        for (int i = 0; i < t.Count; i += 3)
+        {
+            var c = (v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f;
+            var key = (Mathf.FloorToInt(c.x / ChunkSize), Mathf.FloorToInt(c.z / ChunkSize));
+            if (!cells.TryGetValue(key, out var cell))
+                cells[key] = cell = (new List<Vector3>(), new List<Vector2>(), new List<int>(), new Dictionary<int, int>());
+            for (int k = 0; k < 3; k++)
+            {
+                int src = t[i + k];
+                if (!cell.map.TryGetValue(src, out int dst))
+                {
+                    dst = cell.v.Count;
+                    cell.map[src] = dst;
+                    cell.v.Add(v[src]);
+                    cell.uv.Add(uv[src]);
+                }
+                cell.t.Add(dst);
+            }
+        }
+        foreach (var kv in cells)
+        {
+            var child = new GameObject($"{name}_{kv.Key.Item1}_{kv.Key.Item2}");
+            child.transform.SetParent(go.transform, false);
+            Attach(child, child.name, kv.Value.v, kv.Value.uv, kv.Value.t, mat);
+        }
+        return go;
+    }
+
+    public const float ChunkSize = 220f;
+
+    /// <summary>Alle driehoeken van 'other' toevoegen, met één vaste UV (een vakje in een kleurenpalet-textuur).
+    /// Zo kan veel verschillend gekleurd spul (publiek) in één mesh met één materiaal = één draw call.</summary>
+    public void AppendWithUV(MeshBuilder other, Vector2 uvAll)
+    {
+        int s = v.Count;
+        v.AddRange(other.v);
+        for (int k = 0; k < other.v.Count; k++) uv.Add(uvAll);
+        foreach (int i in other.t) t.Add(s + i);
+    }
+
+    static void Attach(GameObject go, string name, List<Vector3> v, List<Vector2> uv, List<int> t, Material mat)
+    {
         var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         mesh.SetVertices(v);
         mesh.SetUVs(0, uv);
@@ -516,6 +632,5 @@ public class MeshBuilder
         mesh.RecalculateBounds();
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-        return go;
     }
 }

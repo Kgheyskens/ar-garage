@@ -13,6 +13,7 @@ import '../widgets/garage_scanner.dart';
 import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 import '../widgets/btn_text.dart';
+import '../theme/season.dart';
 
 /// AR Garage: Unity-view met een Flutter-overlay om de auto aan te passen.
 /// Flutter houdt de keuzes bij en stuurt ze naar Unity (zie CONTRACT.md).
@@ -91,6 +92,8 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   void _sceneReady() {
     if (!mounted) return;
     setState(() {});
+    // eerst het seizoensthema (garage- en autoversiering), dan de build
+    _bridge.send(UnityMessage(MsgType.setTheme, seasonNotifier.value.unityPayload));
     if (_car != null) _bridge.send(UnityMessage(MsgType.loadConfiguration, _configPayload()));
   }
 
@@ -409,7 +412,13 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
       return ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          for (final c in _colors)
+          if (currentSeason == Season.cars)
+            const Padding(
+              padding: EdgeInsets.only(right: 10),
+              child: Center(child: Text('Cars-thema: de auto houdt\nzijn eigen kleuren', style: TextStyle(fontSize: 11))),
+            ),
+          // limited-edition laks: enkel zichtbaar als je ze gewonnen hebt (seizoensuitdagingen)
+          for (final c in _colors.where((c) => !c.limited || _wallet.ownsColor(c)))
             GestureDetector(
               onTap: () => _pickColor(c),
               child: Container(
@@ -424,19 +433,33 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
                       : null,
                   border: Border.all(color: _color?.id == c.id ? Colors.white : Colors.white24, width: _color?.id == c.id ? 3 : 1),
                 ),
-                child: _wallet.ownsColor(c) ? null : const Icon(Icons.lock, size: 16, color: Colors.white70),
+                child: !_wallet.ownsColor(c)
+                    ? const Icon(Icons.lock, size: 16, color: Colors.white70)
+                    : c.limited
+                        ? const Icon(Icons.star, size: 16, color: Color(0xFFFFC300))
+                        : null,
               ),
             ),
         ],
       );
     }
-    final options = _parts.where((p) => p.slot == _activeSlot).toList()..sort((a, b) => a.price.compareTo(b.price));
+    // limited-edition onderdelen: enkel als je ze gewonnen hebt; ⚡ = SUPERboost (stats boven 100)
+    final options = _parts.where((p) => p.slot == _activeSlot && (!p.limited || _wallet.ownsPart(p))).toList()
+      ..sort((a, b) => a.price.compareTo(b.price));
     return ListView(
       scrollDirection: Axis.horizontal,
       children: [
         _optionChip('Standaard', true, _selected[_activeSlot] == null, () => _pickPart(_activeSlot, null)),
         for (final p in options)
-          _optionChip(_wallet.ownsPart(p) ? p.name : '${p.name} · ${formatPrice(p.price)}', _wallet.ownsPart(p),
+          _optionChip(
+              p.superBoost
+                  ? '⚡ ${p.name}'
+                  : p.limited
+                      ? '★ ${p.name}'
+                      : _wallet.ownsPart(p)
+                          ? p.name
+                          : '${p.name} · ${formatPrice(p.price)}',
+              _wallet.ownsPart(p),
               _selected[_activeSlot]?.id == p.id, () => _pickPart(_activeSlot, p)),
       ],
     );

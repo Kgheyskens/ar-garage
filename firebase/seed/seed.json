@@ -915,6 +915,129 @@
     "acceleration": 0
    },
    "assetKey": "tint_blue"
+  },
+  "roof_xmas_tree": {
+   "slot": "roof",
+   "name": "Kerstboom op het dak",
+   "price": 0,
+   "compatibleModelIds": [
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
+   ],
+   "statModifiers": {
+    "grip": 3,
+    "topSpeed": 2,
+    "acceleration": 4
+   },
+   "assetKey": "roof_xmas_tree",
+   "limited": true,
+   "season": "christmas",
+   "superBoost": false
+  },
+  "spoiler_candycane": {
+   "slot": "spoiler",
+   "name": "Zuurstok-vleugel",
+   "price": 0,
+   "compatibleModelIds": [
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
+   ],
+   "statModifiers": {
+    "grip": 20,
+    "topSpeed": 8,
+    "acceleration": 6
+   },
+   "assetKey": "spoiler_candycane",
+   "limited": true,
+   "season": "christmas",
+   "superBoost": true
+  },
+  "roof_pumpkin": {
+   "slot": "roof",
+   "name": "Pompoen-dakbox",
+   "price": 0,
+   "compatibleModelIds": [
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
+   ],
+   "statModifiers": {
+    "grip": 2,
+    "topSpeed": 2,
+    "acceleration": 5
+   },
+   "assetKey": "roof_pumpkin",
+   "limited": true,
+   "season": "halloween",
+   "superBoost": false
+  },
+  "spoiler_batwing": {
+   "slot": "spoiler",
+   "name": "Vleermuisvleugel",
+   "price": 0,
+   "compatibleModelIds": [
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
+   ],
+   "statModifiers": {
+    "grip": 12,
+    "topSpeed": 10,
+    "acceleration": 18
+   },
+   "assetKey": "spoiler_batwing",
+   "limited": true,
+   "season": "halloween",
+   "superBoost": true
+  },
+  "roof_egg_basket": {
+   "slot": "roof",
+   "name": "Paasmand",
+   "price": 0,
+   "compatibleModelIds": [
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_exorcist"
+   ],
+   "statModifiers": {
+    "grip": 4,
+    "topSpeed": 2,
+    "acceleration": 3
+   },
+   "assetKey": "roof_egg_basket",
+   "limited": true,
+   "season": "easter",
+   "superBoost": false
+  },
+  "spoiler_easter": {
+   "slot": "spoiler",
+   "name": "Paasei-vleugel",
+   "price": 0,
+   "compatibleModelIds": [
+    "car_porsche",
+    "car_sprinter",
+    "car_camaro",
+    "car_boxster",
+    "car_exorcist"
+   ],
+   "statModifiers": {
+    "grip": 16,
+    "topSpeed": 14,
+    "acceleration": 10
+   },
+   "assetKey": "spoiler_easter",
+   "limited": true,
+   "season": "easter",
+   "superBoost": true
   }
  },
  "colors": {
@@ -1043,6 +1166,60 @@
    "finish": "chrome",
    "extraPrice": 8000,
    "order": 17
+  },
+  "xmas_snowpearl": {
+   "name": "Sneeuwparel",
+   "hex": "#EEF3FF",
+   "finish": "pearl",
+   "extraPrice": 0,
+   "order": 18,
+   "limited": true,
+   "season": "christmas"
+  },
+  "xmas_red_glitter": {
+   "name": "Kerstrood glitter",
+   "hex": "#B3001B",
+   "finish": "glitter",
+   "extraPrice": 0,
+   "order": 19,
+   "limited": true,
+   "season": "christmas"
+  },
+  "hw_pumpkin": {
+   "name": "Pompoenoranje metallic",
+   "hex": "#FF6A00",
+   "finish": "metallic",
+   "extraPrice": 0,
+   "order": 20,
+   "limited": true,
+   "season": "halloween"
+  },
+  "hw_witch_glitter": {
+   "name": "Heksenpaars glitter",
+   "hex": "#4B1D6E",
+   "finish": "glitter",
+   "extraPrice": 0,
+   "order": 21,
+   "limited": true,
+   "season": "halloween"
+  },
+  "easter_pink": {
+   "name": "Paasroze parel",
+   "hex": "#F5A3C7",
+   "finish": "pearl",
+   "extraPrice": 0,
+   "order": 22,
+   "limited": true,
+   "season": "easter"
+  },
+  "easter_mint": {
+   "name": "Lentemunt metallic",
+   "hex": "#79D9A6",
+   "finish": "metallic",
+   "extraPrice": 0,
+   "order": 23,
+   "limited": true,
+   "season": "easter"
   }
  },
  "tracks": {
@@ -1263,6 +1440,147 @@
    "reward": 6000,
    "order": 11,
    "description": "Rij 2 rondes Monaco met de Mercedes-Benz Sprinter in minder dan 4:37.5."
+  },
+  "xmas_sneeuwrit": {
+   "title": "Sneeuwrit door Spa",
+   "carId": "car_porsche",
+   "trackId": "spa",
+   "laps": 2,
+   "targetMs": 146500,
+   "reward": 2000,
+   "order": 100,
+   "season": "christmas",
+   "rewardParts": [],
+   "rewardColors": [
+    "xmas_snowpearl"
+   ],
+   "description": "Kerst-uitdaging: rij 2 rondes Spa-Francorchamps met de Porsche 911 Carrera 4S in minder dan 2:26.5. Limited edition: Sneeuwparel."
+  },
+  "xmas_cadeau": {
+   "title": "Cadeautjes rondbrengen",
+   "carId": "car_sprinter",
+   "trackId": "hungaroring",
+   "laps": 3,
+   "targetMs": 274000,
+   "reward": 3000,
+   "order": 101,
+   "season": "christmas",
+   "rewardParts": [
+    "roof_xmas_tree"
+   ],
+   "rewardColors": [
+    "xmas_red_glitter"
+   ],
+   "description": "Kerst-uitdaging: rij 3 rondes Hungaroring met de Mercedes-Benz Sprinter in minder dan 4:34.0. Limited edition: Kerstboom op het dak, Kerstrood glitter."
+  },
+  "xmas_zuurstok": {
+   "title": "Kerstrace in Monaco",
+   "carId": "car_exorcist",
+   "trackId": "monaco",
+   "laps": 2,
+   "targetMs": 239000,
+   "reward": 5000,
+   "order": 102,
+   "season": "christmas",
+   "rewardParts": [
+    "spoiler_candycane"
+   ],
+   "rewardColors": [],
+   "description": "Kerst-uitdaging: rij 2 rondes Monaco met de Hennessey Exorcist in minder dan 3:59.0. Limited edition: Zuurstok-vleugel."
+  },
+  "hw_pompoen": {
+   "title": "Pompoenrace in de duinen",
+   "carId": "car_camaro",
+   "trackId": "zandvoort",
+   "laps": 2,
+   "targetMs": 150500,
+   "reward": 2000,
+   "order": 103,
+   "season": "halloween",
+   "rewardParts": [],
+   "rewardColors": [
+    "hw_pumpkin"
+   ],
+   "description": "Halloween-uitdaging: rij 2 rondes Zandvoort met de Chevrolet Camaro SS in minder dan 2:30.5. Limited edition: Pompoenoranje metallic."
+  },
+  "hw_spookrit": {
+   "title": "Spookrit door Singapore",
+   "carId": "car_boxster",
+   "trackId": "marinabay",
+   "laps": 2,
+   "targetMs": 191500,
+   "reward": 3000,
+   "order": 104,
+   "season": "halloween",
+   "rewardParts": [
+    "roof_pumpkin"
+   ],
+   "rewardColors": [
+    "hw_witch_glitter"
+   ],
+   "description": "Halloween-uitdaging: rij 2 rondes Marina Bay met de Porsche Boxster GTS in minder dan 3:11.5. Limited edition: Pompoen-dakbox, Heksenpaars glitter."
+  },
+  "hw_vleermuis": {
+   "title": "Vleermuizen boven Jeddah",
+   "carId": "car_exorcist",
+   "trackId": "jeddah",
+   "laps": 2,
+   "targetMs": 185000,
+   "reward": 5000,
+   "order": 105,
+   "season": "halloween",
+   "rewardParts": [
+    "spoiler_batwing"
+   ],
+   "rewardColors": [],
+   "description": "Halloween-uitdaging: rij 2 rondes Jeddah Corniche met de Hennessey Exorcist in minder dan 3:05.0. Limited edition: Vleermuisvleugel."
+  },
+  "easter_eierzoek": {
+   "title": "Eieren zoeken in Imola",
+   "carId": "car_boxster",
+   "trackId": "imola",
+   "laps": 3,
+   "targetMs": 264000,
+   "reward": 2000,
+   "order": 106,
+   "season": "easter",
+   "rewardParts": [],
+   "rewardColors": [
+    "easter_pink"
+   ],
+   "description": "Pasen-uitdaging: rij 3 rondes Imola met de Porsche Boxster GTS in minder dan 4:24.0. Limited edition: Paasroze parel."
+  },
+  "easter_mand": {
+   "title": "Paasmand naar São Paulo",
+   "carId": "car_sprinter",
+   "trackId": "interlagos",
+   "laps": 3,
+   "targetMs": 252000,
+   "reward": 3000,
+   "order": 107,
+   "season": "easter",
+   "rewardParts": [
+    "roof_egg_basket"
+   ],
+   "rewardColors": [
+    "easter_mint"
+   ],
+   "description": "Pasen-uitdaging: rij 3 rondes Interlagos met de Mercedes-Benz Sprinter in minder dan 4:12.0. Limited edition: Paasmand, Lentemunt metallic."
+  },
+  "easter_haas": {
+   "title": "Haasje-over in Monaco",
+   "carId": "car_porsche",
+   "trackId": "monaco",
+   "laps": 2,
+   "targetMs": 249000,
+   "reward": 5000,
+   "order": 108,
+   "season": "easter",
+   "rewardParts": [
+    "spoiler_easter"
+   ],
+   "rewardColors": [],
+   "description": "Pasen-uitdaging: rij 2 rondes Monaco met de Porsche 911 Carrera 4S in minder dan 4:09.0. Limited edition: Paasei-vleugel."
   }
  }
 }

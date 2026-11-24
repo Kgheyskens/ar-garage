@@ -45,6 +45,11 @@ class CatalogRepository {
     return s.docs.map(Part.fromDoc).toList();
   }
 
+  Future<List<Part>> allParts() async {
+    final s = await _db.collection('parts').get();
+    return s.docs.map(Part.fromDoc).toList();
+  }
+
   Future<List<CarColor>> colors() async {
     final s = await _db.collection('colors').get();
     num order(Doc d) => (d.data()?['order'] as num?) ?? 999;
@@ -195,6 +200,9 @@ class WalletRepository {
         tx.update(_doc(uid), {
           'credits': w.credits + c.reward,
           'completedChallenges': FieldValue.arrayUnion([c.id]),
+          // limited-edition beloningen (seizoensuitdagingen)
+          if (c.rewardParts.isNotEmpty) 'ownedParts': FieldValue.arrayUnion(c.rewardParts),
+          if (c.rewardColors.isNotEmpty) 'ownedColors': FieldValue.arrayUnion(c.rewardColors),
         });
         return true;
       });

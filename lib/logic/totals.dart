@@ -10,11 +10,14 @@ class Totals {
 Totals computeTotals(CarModel car, CarColor? color, Iterable<Part> parts) {
   var price = car.basePrice + (color?.extraPrice ?? 0);
   var stats = car.baseStats;
+  var superBoost = false;
   for (final p in parts) {
     price += p.price;
     stats = stats + p.statModifiers;
+    superBoost |= p.superBoost;
   }
-  return Totals(price, stats.clamped());
+  // SUPERboost (limited edition): stats mogen boven 100
+  return Totals(price, stats.clamped(superBoost ? kSuperCap : 100));
 }
 
 String formatPrice(double v) {
@@ -32,12 +35,17 @@ class RaceReward {
   static const perLap = 600;
   static const finish = 1000;
   static const personalBest = 1500;
+  /// Podiumbonus tegen de bots: 1e, 2e, 3e plaats.
+  static const podium = [1500, 800, 400];
 
   final int laps;
   final bool newPersonalBest;
-  const RaceReward(this.laps, this.newPersonalBest);
+  final int? place; // plaats tegen de bots (null = zonder bots)
+  const RaceReward(this.laps, this.newPersonalBest, [this.place]);
 
-  int get total => laps * perLap + finish + (newPersonalBest ? personalBest : 0);
+  int get podiumBonus => place != null && place! >= 1 && place! <= 3 ? podium[place! - 1] : 0;
+
+  int get total => laps * perLap + finish + (newPersonalBest ? personalBest : 0) + podiumBonus;
 }
 
 String formatLap(int ms) {

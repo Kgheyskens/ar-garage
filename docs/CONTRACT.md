@@ -37,6 +37,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `opponentSamples` | `{ "uid": "…", "samples": [t, x, z, h, ...] }` | PvP: de laatste posities van een tegenstander (uit Firestore), ±2× per seconde |
 | `clearOpponents` | `{}` | PvP voorbij / iemand vertrokken: tegenstanders weg, PvP-modus uit |
 | `setCameraMode` | `{ "mode": "live" \| "ar", "quality": "auto" \| "low" \| "high" }` (quality optioneel, zie RaceQuality) | Live = het circuit op ware grootte (de app staat dan liggend); AR = terug naar de poster (race stopt) |
+| `setTheme` | `{ "theme": "none" \| "christmas" \| "halloween" \| "easter" \| "toon" \| "desert" \| "cars", "carDeco": bool }` | Seizoensthema: versiering in de garage, op het live-circuit en (carDeco) op de auto. Wordt bewaard over scènes heen; Flutter stuurt het na elke `sceneReady` |
 
 ### Unity → Flutter
 
@@ -54,6 +55,7 @@ De type-namen staan in code op twee plaatsen en moeten **exact** gelijk zijn:
 | `liveReady` | `{ "trackId": "spa", "points": [[u, v], ...] }` | Live-circuit gebouwd, camera-intro gestart. `points` = parcours van de poster (genormaliseerd) voor de minimap |
 | `raceCountdown` | `{ "lights": 0..5, "go": false }` | Startlichten; `go: true` = lichten uit, racen |
 | `raceTelemetry` | `{ "kmh": 184, "u": 0.12, "v": -0.05, "gu": 0.1, "gv": -0.04, "opp": [["uid", u, v], ...] }` (gu/gv = ghost, opp = PvP-tegenstanders; kunnen null zijn) | ±10× per seconde tijdens de race: snelheid en positie (postercoördinaten) |
+| `raceHaptic` | `{ "kind": "crash" \| "kerb" \| "offroad", "strength": 0..1 }` | Trillen in Flutter (Instellingen ▸ Trillen): klap tegen de vangrail, rijden over kerbs/grind/gras |
 | `pvpSamples` | `{ "samples": [t, x, z, h, ...], "progress": 1.42, "lap": 1 }` | PvP, elke 0,25 s: je nieuwe posities (zelfde formaat als de ghost) + voortgang in rondes. Flutter schrijft ze naar `pvpRaces/{code}/pos/{uid}` |
 
 **Taakverdeling van de logica:** Flutter is eigenaar van de data. Prijs en stats worden in Flutter berekend (`lib/logic/totals.dart`) en meegegeven. Unity toont alleen wat het krijgt en meldt wat er gemonteerd is.
@@ -124,3 +126,34 @@ Toegangsregels: zie `firebase/firestore.rules`.
 ## Meerdere auto's
 
 Elke auto in `carModels` heeft een eigen `assetKey`; het Model Target blijft `MT_car_porsche` (je scant altijd je geprinte Porsche). Unity zet het gekozen model op dat target (GarageController valt terug op het eerste target). Nieuwe auto: `.glb` in `Assets/Cars/Models/<assetKey>.glb` → menu StreetForge ▸ Auto's in catalogus zetten (prefab op printformaat + CarRig) → doc in `carModels` + `assets/cars/<assetKey>.png` voor de carrousel. Onderdelen zijn enkel voor de Porsche (`compatibleModelIds`).
+
+
+## Seizoensthema's
+
+- Flutter kiest het thema (`lib/theme/season.dart`): automatisch volgens de datum (kerst 1/12–6/1, halloween 15/10–2/11, pasen 10 dagen voor tot 8 dagen na Paaszondag) of vastgezet in Instellingen (`users/{uid}.settings.theme` = `auto|off|christmas|halloween|easter`, `themeCar`, `themeIcon`).
+- De app krijgt andere kleuren en een animatie op de hoofdschermen (sneeuw, vleermuizen, bloesem).
+- Unity (`Scripts/Season/`): `Season` bewaart het thema, `SeasonDecor` bouwt de versiering met code (geen extra modellen): circuit, mini-garage, accessoires op de auto, lucht/mist/zon en deeltjes.
+- App-icoon (Android, enkel release-build): activity-aliassen `.IconDefault/.IconChristmas/.IconHalloween/.IconEaster` + MethodChannel `streetforge/icon` (`set {name}`, `current`). Installeren: `tools/android/thema_icoon_installeren.ps1`. Iconen: `tools/icons/make_season_icons.py`.
+
+## Vaste thema's en limited edition
+
+- Naast de seizoenen zijn er twee vaste thema's die je zelf kiest: `toon` (stripboekwereld) en `desert` (woestijnroute). Zelfde `setTheme`-bericht.
+- Seizoensuitdagingen (`challenges/{id}`): extra velden `season` (christmas/halloween/easter), `rewardParts` en `rewardColors`. Enkel zichtbaar en speelbaar als dat thema actief is (datum, of vastgezet in Instellingen). Bij voltooien: credits + de onderdelen/laks in `ownedParts`/`ownedColors`.
+- Limited-edition onderdelen en laks: `limited: true`, `season`, prijs 0, niet te koop (verschijnen in de garage zodra je ze bezit).
+- `superBoost: true` (onderdelen): de stats van de build mogen tot 130 i.p.v. 100 (`kSuperCap`). Unity rekent de rijstats met `LerpUnclamped`, dus > 100 is echt sneller.
+
+## Skins (thema "cars")
+
+- `Assets/Cars/Skins/<thema>/<assetKey>.glb` → StreetForge ▸ Auto's in catalogus zetten maakt er een prefab van en zet die in `AssetCatalog.skins`.
+- `AssetCatalog.Car(key)` geeft de skin terug zolang dat thema actief is (garage, race, ghost en PvP-tegenstanders). Stats, prijs en onderdelen blijven die van de auto; een skin houdt zijn eigen textuur (lakkleur en afwerking doen niets).
+
+## Bots (computer-tegenstanders)
+
+- Flutter → Unity `loadBots {count 0..7, skill, names[]}` vóór `startRace` (Race-scherm ▸ Tegenstanders ▸ 🤖 Bots; niveau in Instellingen: makkelijk 0,84 · normaal 0,92 · moeilijk 0,99). Niet in PvP.
+- Unity (`Race/BotCar.cs`): elke bot volgt het pad met een vooraf berekende snelheid per padpunt (bochtlimiet met dezelfde formules als de speler, daarna een rem-pass) × skill, en wisselt van strook om tragere auto's in te halen. Jij start 4e.
+- `raceTelemetry` krijgt `pos` en `of` (P3/6); bots staan in `opp` met uid `bot0…` (grijs op de minimap).
+- `raceFinished` krijgt `standings: [{name, car, ms, you, estimated}]` (wie nog onderweg is: geschatte tijd). Flutter toont het podium; podiumbonus 1500 / 800 / 400 credits.
+
+## Tribunes en publiek
+
+- `LiveTrack.Stands` + `StandStyle(...)`: kleur van tribunes, daken en pitgebouw per thema. `SeasonDecor.Crowd`: 3D-publiek op de voorste 3 rijen (mensen, cowboys, toonfiguurtjes, autootjes, kerstmutsen/sneeuwmannen, spoken/pompoenkoppen/heksen, paashazen/kuikens), achterste rijen als textuur in de themakleuren. Even/oneven rijen wippen om beurten (SeasonCheer).

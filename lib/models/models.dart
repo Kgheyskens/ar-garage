@@ -77,6 +77,12 @@ class ControlSettings {
   final double sensitivity; // 0,5 .. 1,5: hoe snel je vol uitstuurt
   final bool swapSides; // sturen rechts, gas/rem links
   final String quality; // auto | low | high (grafische kwaliteit in de race)
+  /// Thema: auto (seizoen volgens de datum) | off | christmas | halloween | easter | toon | desert
+  final String theme;
+  final bool themeCar; // versiering op de auto (gewei, heksenhoed, konijnenoren)
+  final bool themeIcon; // app-icoon meewisselen met het thema
+  final bool haptics; // trillen in de race (crash, kerbs, start, ronde)
+  final String botLevel; // easy | normal | hard: hoe snel de computer-tegenstanders zijn
 
   const ControlSettings({
     this.steering = 'joystick',
@@ -84,6 +90,11 @@ class ControlSettings {
     this.sensitivity = 1.0,
     this.swapSides = false,
     this.quality = 'auto',
+    this.theme = 'auto',
+    this.themeCar = true,
+    this.themeIcon = true,
+    this.haptics = true,
+    this.botLevel = 'normal',
   });
 
   factory ControlSettings.fromMap(Map<String, dynamic>? m) => ControlSettings(
@@ -92,18 +103,49 @@ class ControlSettings {
         sensitivity: (m?['sensitivity'] as num?)?.toDouble() ?? 1.0,
         swapSides: m?['swapSides'] == true,
         quality: m?['quality'] ?? 'auto',
+        theme: m?['theme'] ?? 'auto',
+        themeCar: m?['themeCar'] != false,
+        themeIcon: m?['themeIcon'] != false,
+        haptics: m?['haptics'] != false,
+        botLevel: m?['botLevel'] ?? 'normal',
       );
 
-  Map<String, dynamic> toMap() =>
-      {'steering': steering, 'throttle': throttle, 'sensitivity': sensitivity, 'swapSides': swapSides, 'quality': quality};
+  Map<String, dynamic> toMap() => {
+        'steering': steering,
+        'throttle': throttle,
+        'sensitivity': sensitivity,
+        'swapSides': swapSides,
+        'quality': quality,
+        'theme': theme,
+        'themeCar': themeCar,
+        'themeIcon': themeIcon,
+        'haptics': haptics,
+        'botLevel': botLevel,
+      };
 
-  ControlSettings copyWith({String? steering, String? throttle, double? sensitivity, bool? swapSides, String? quality}) =>
+  ControlSettings copyWith({
+    String? steering,
+    String? throttle,
+    double? sensitivity,
+    bool? swapSides,
+    String? quality,
+    String? theme,
+    bool? themeCar,
+    bool? themeIcon,
+    bool? haptics,
+    String? botLevel,
+  }) =>
       ControlSettings(
         steering: steering ?? this.steering,
         throttle: throttle ?? this.throttle,
         sensitivity: sensitivity ?? this.sensitivity,
         swapSides: swapSides ?? this.swapSides,
         quality: quality ?? this.quality,
+        theme: theme ?? this.theme,
+        themeCar: themeCar ?? this.themeCar,
+        themeIcon: themeIcon ?? this.themeIcon,
+        haptics: haptics ?? this.haptics,
+        botLevel: botLevel ?? this.botLevel,
       );
 }
 
@@ -112,6 +154,10 @@ class ControlSettings {
 class Challenge {
   final String id, title, description, carId, trackId;
   final int laps, targetMs, reward, order;
+  /// Seizoensuitdaging: enkel speelbaar als dat thema actief is (christmas/halloween/easter). null = altijd.
+  final String? season;
+  /// Limited-edition beloningen (part-id's en color-id's), bovenop de credits.
+  final List<String> rewardParts, rewardColors;
 
   const Challenge({
     required this.id,
@@ -123,7 +169,12 @@ class Challenge {
     required this.targetMs,
     required this.reward,
     this.order = 0,
+    this.season,
+    this.rewardParts = const [],
+    this.rewardColors = const [],
   });
+
+  bool get seasonal => season != null;
 
   factory Challenge.fromDoc(Doc d) {
     final m = d.data()!;
@@ -137,6 +188,9 @@ class Challenge {
       targetMs: (m['targetMs'] as num?)?.toInt() ?? 0,
       reward: (m['reward'] as num?)?.toInt() ?? 0,
       order: (m['order'] as num?)?.toInt() ?? 0,
+      season: m['season'] as String?,
+      rewardParts: List<String>.from(m['rewardParts'] ?? const []),
+      rewardColors: List<String>.from(m['rewardColors'] ?? const []),
     );
   }
 }
@@ -217,8 +271,9 @@ class Wallet {
     );
   }
 
-  bool ownsPart(Part p) => p.price <= 0 || parts.contains(p.id);
-  bool ownsColor(CarColor c) => c.extraPrice <= 0 || colors.contains(c.id);
+  // limited edition: enkel van jou als je ze gewonnen hebt (ook al kosten ze niets)
+  bool ownsPart(Part p) => (!p.limited && p.price <= 0) || parts.contains(p.id);
+  bool ownsColor(CarColor c) => (!c.limited && c.extraPrice <= 0) || colors.contains(c.id);
   bool ownsCar(CarModel c) => c.unlockPrice <= 0 || cars.contains(c.id);
 }
 
@@ -237,12 +292,18 @@ class Stats {
   Stats operator +(Stats o) =>
       Stats(grip: grip + o.grip, topSpeed: topSpeed + o.topSpeed, acceleration: acceleration + o.acceleration);
 
-  Stats clamped() => Stats(
-        grip: grip.clamp(0, 100).toDouble(),
-        topSpeed: topSpeed.clamp(0, 100).toDouble(),
-        acceleration: acceleration.clamp(0, 100).toDouble(),
+  /// Normaal max. 100; met een SUPERboost-onderdeel tot [kSuperCap].
+  Stats clamped([double max = 100]) => Stats(
+        grip: grip.clamp(0, max).toDouble(),
+        topSpeed: topSpeed.clamp(0, max).toDouble(),
+        acceleration: acceleration.clamp(0, max).toDouble(),
       );
+
+  bool get isSuper => grip > 100 || topSpeed > 100 || acceleration > 100;
 }
+
+/// Bovengrens van de stats met een SUPERboost-onderdeel (limited edition).
+const double kSuperCap = 130;
 
 class CarModel {
   final String id, brand, model, variant, modelTargetName, assetKey, thumbnailUrl;
@@ -290,6 +351,11 @@ class Part {
   final double price;
   final List<String> compatibleModelIds;
   final Stats statModifiers;
+  /// Limited edition: niet te koop, enkel te winnen met een seizoensuitdaging.
+  final bool limited;
+  final String? season;
+  /// SUPERboost: stats mogen boven 100 (tot kSuperCap).
+  final bool superBoost;
 
   const Part({
     required this.id,
@@ -299,6 +365,9 @@ class Part {
     required this.price,
     required this.compatibleModelIds,
     required this.statModifiers,
+    this.limited = false,
+    this.season,
+    this.superBoost = false,
   });
 
   factory Part.fromDoc(Doc d) {
@@ -311,6 +380,9 @@ class Part {
       price: _d(m['price']),
       compatibleModelIds: List<String>.from(m['compatibleModelIds'] ?? const []),
       statModifiers: Stats.fromMap(m['statModifiers']),
+      limited: m['limited'] == true,
+      season: m['season'] as String?,
+      superBoost: m['superBoost'] == true,
     );
   }
 }
@@ -318,8 +390,18 @@ class Part {
 class CarColor {
   final String id, name, hex, finish;
   final double extraPrice;
+  final bool limited; // enkel te winnen met een seizoensuitdaging
+  final String? season;
 
-  const CarColor({required this.id, required this.name, required this.hex, required this.finish, required this.extraPrice});
+  const CarColor({
+    required this.id,
+    required this.name,
+    required this.hex,
+    required this.finish,
+    required this.extraPrice,
+    this.limited = false,
+    this.season,
+  });
 
   factory CarColor.fromDoc(Doc d) {
     final m = d.data()!;
@@ -329,6 +411,8 @@ class CarColor {
       hex: m['hex'] ?? '#FFFFFF',
       finish: m['finish'] ?? 'gloss',
       extraPrice: _d(m['extraPrice']),
+      limited: m['limited'] == true,
+      season: m['season'] as String?,
     );
   }
 }
@@ -491,6 +575,9 @@ class GhostRun {
   final int laps;
   final int lapLength;
   final List<int> samples;
+  /// De auto waarmee deze tijd gereden is (carAssetKey, parts, partColors): de ghost toont die auto,
+  /// niet de auto waarmee jij nu rijdt. Leeg bij oude ghosts.
+  final Map<String, dynamic> car;
 
   const GhostRun({
     required this.uid,
@@ -500,6 +587,7 @@ class GhostRun {
     required this.laps,
     required this.lapLength,
     required this.samples,
+    this.car = const {},
   });
 
   factory GhostRun.fromDoc(Doc d) {
@@ -512,6 +600,7 @@ class GhostRun {
       laps: (m['laps'] as num?)?.toInt() ?? 0,
       lapLength: (m['lapLength'] as num?)?.toInt() ?? 0,
       samples: List<int>.from((m['samples'] as List).map((e) => (e as num).toInt())),
+      car: Map<String, dynamic>.from((m['car'] as Map?) ?? const {}),
     );
   }
 
@@ -523,5 +612,6 @@ class GhostRun {
         'laps': laps,
         'lapLength': lapLength,
         'samples': samples,
+        'car': car,
       };
 }

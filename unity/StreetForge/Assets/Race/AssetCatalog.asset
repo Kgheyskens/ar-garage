@@ -16,9 +16,9 @@ MonoBehaviour:
   - assetKey: car_porsche
     prefab: {fileID: 1585140462444796863, guid: 8deabba35431e7a4081f0883def1c073, type: 3}
   - assetKey: car_boxster
-    prefab: {fileID: 5007139379076861900, guid: d257b1f6a4d577040a4ed97b37184454, type: 3}
+    prefab: {fileID: 6149646411302056599, guid: d257b1f6a4d577040a4ed97b37184454, type: 3}
   - assetKey: car_camaro
-    prefab: {fileID: 8058975233512805053, guid: 8523f8c30723cf54486c1b86a0bb7aca, type: 3}
+    prefab: {fileID: 8378412119658240303, guid: 8523f8c30723cf54486c1b86a0bb7aca, type: 3}
   - assetKey: car_exorcist
     prefab: {fileID: 8225785278271313749, guid: 500b5e2b24f9a72489160328f641f1ac, type: 3}
   - assetKey: car_sprinter
@@ -62,8 +62,12 @@ MonoBehaviour:
     prefab: {fileID: 135134794869881044, guid: d589678618bfbe84b8d80ff69cdbe3f8, type: 3}
   - assetKey: roof_box
     prefab: {fileID: 2107409826236812522, guid: a96b5e31fe8745145a3be206af51eed0, type: 3}
+  - assetKey: roof_egg_basket
+    prefab: {fileID: 2107409826236812522, guid: 2b2cdebd82578e04b98af79769b01e9f, type: 3}
   - assetKey: roof_lightbar
     prefab: {fileID: 2107409826236812522, guid: c5cdfd659fb5c7845acf0322a1e6e0a2, type: 3}
+  - assetKey: roof_pumpkin
+    prefab: {fileID: 2107409826236812522, guid: 35c395283d8096441aebb97afd9db7de, type: 3}
   - assetKey: roof_rack
     prefab: {fileID: 2107409826236812522, guid: 655f680433afa63449c7d535df06e329, type: 3}
   - assetKey: roof_scoop
@@ -72,10 +76,18 @@ MonoBehaviour:
     prefab: {fileID: -7101126314176874659, guid: 28786b3837987a84bbf5076130789a60, type: 3}
   - assetKey: roof_vortex
     prefab: {fileID: 7196780272694546475, guid: 92d7c3c94c8b79b46b0f141ea60de418, type: 3}
+  - assetKey: roof_xmas_tree
+    prefab: {fileID: 2107409826236812522, guid: 896b1ade3fdf27e469c9c2c4f0e567e8, type: 3}
   - assetKey: skirts_carbon
     prefab: {fileID: 323448317092228616, guid: 065ad42f30a587a4a8fe0fd1ca7d7e20, type: 3}
   - assetKey: skirts_race
     prefab: {fileID: 323448317092228616, guid: a46b23e7094d6424dab5e3b1b44a3dff, type: 3}
+  - assetKey: spoiler_batwing
+    prefab: {fileID: 2107409826236812522, guid: d9fdce490c94ed441b9460e21e67715f, type: 3}
+  - assetKey: spoiler_candycane
+    prefab: {fileID: 2107409826236812522, guid: b14ddd835690b0244abf69779d4625cc, type: 3}
+  - assetKey: spoiler_easter
+    prefab: {fileID: 2107409826236812522, guid: b9a40a8bb97a83f4a8bd2cc9d29224d3, type: 3}
   - assetKey: spoiler_gtwing
     prefab: {fileID: 2107409826236812522, guid: 072ad38edfa35ef4b8e1cf94cad6cda5, type: 3}
   - assetKey: spoiler_lip
@@ -120,3 +132,19 @@ MonoBehaviour:
     prefab: {fileID: 2107409826236812522, guid: 3d5a89bf70dccc64daca98af3cda0789, type: 3}
   - assetKey: wheels_y6_silver
     prefab: {fileID: 2107409826236812522, guid: 00d59566a2a2f154ba617b7208560f48, type: 3}
+  skins:
+  - theme: cars
+    assetKey: car_boxster
+    prefab: {fileID: 6902475968494143358, guid: a2ac4c9dee46c2345a967886c6664d34, type: 3}
+  - theme: cars
+    assetKey: car_camaro
+    prefab: {fileID: 3266723375459898622, guid: c695324d343e24b479dcc40376fcb068, type: 3}
+  - theme: cars
+    assetKey: car_exorcist
+    prefab: {fileID: 5931189617617120920, guid: 5082ec7afd87cea45991ec758208f6ea, type: 3}
+  - theme: cars
+    assetKey: car_porsche
+    prefab: {fileID: 8840988946001122705, guid: 1ace9e316f190f940a75a71a70d34f85, type: 3}
+  - theme: cars
+    assetKey: car_sprinter
+    prefab: {fileID: 6471902812749671549, guid: 54f2d711f6a590b42b1cd31d62cee572, type: 3}
