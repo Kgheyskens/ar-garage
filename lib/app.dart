@@ -18,6 +18,7 @@ import 'screens/settings_screen.dart';
 import 'screens/track_select_screen.dart';
 import 'services.dart';
 import 'theme/app_icon.dart';
+import 'theme/music.dart';
 import 'theme/season.dart';
 
 class ArGarageApp extends StatefulWidget {
@@ -37,6 +38,7 @@ class _ArGarageAppState extends State<ArGarageApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    LobbyMusic.instance.init();
     // thema volgen uit de instellingen van de ingelogde speler (users/{uid}.settings)
     _authSub = Services.auth.authStateChanges().listen((user) {
       _settingsSub?.cancel();
@@ -49,13 +51,17 @@ class _ArGarageAppState extends State<ArGarageApp> with WidgetsBindingObserver {
     });
   }
 
-  void _applySeason() =>
-      applySeasonSettings(theme: _settings.theme, car: _settings.themeCar, icon: _settings.themeIcon);
+  void _applySeason() {
+    applySeasonSettings(theme: _settings.theme, car: _settings.themeCar, icon: _settings.themeIcon, decor: _settings.themeDecor);
+    LobbyMusic.instance.configure(enabled: _settings.music, volume: _settings.musicVolume);
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // terug in de app: datum opnieuw bekijken (kerst kan intussen begonnen zijn)
     if (state == AppLifecycleState.resumed) _applySeason();
+    // muziek enkel als de app echt in beeld is
+    LobbyMusic.instance.setBackground(state != AppLifecycleState.resumed);
     // app naar de achtergrond: nu kan het icoon veilig wisselen
     if (state == AppLifecycleState.paused) AppIcon.sync(seasonNotifier.value);
   }

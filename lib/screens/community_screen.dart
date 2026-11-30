@@ -5,6 +5,7 @@ import '../logic/totals.dart';
 import '../models/models.dart';
 import '../services.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/car_thumb.dart';
 
 /// Publiek gedeelde builds van alle gebruikers, meest gelikete eerst.
 class CommunityScreen extends StatelessWidget {
@@ -27,47 +28,79 @@ class CommunityScreen extends StatelessWidget {
               if (!snap.hasData) return const Center(child: CircularProgressIndicator());
               final items = snap.data!;
               if (items.isEmpty) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('Nog niemand heeft een build gedeeld.\nZet "Delen met de community" aan bij een van je builds.',
-                        textAlign: TextAlign.center),
-                  ),
+                return const EmptyState(
+                  icon: Icons.people_outline,
+                  title: 'Nog niemand heeft een build gedeeld',
+                  text: 'Zet "Delen met de community" aan bij een van je builds.',
                 );
               }
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) {
                   final c = items[i];
-                  final mine = c.userId == uid;
-                  final liked = c.likedBy.contains(uid);
-                  return Card(
-                    child: ListTile(
-                      onTap: () => context.push('/config/${c.id}'),
-                      leading: const Icon(Icons.directions_car_filled),
-                      title: Text(c.name.isEmpty ? 'Naamloze build' : c.name),
-                      subtitle: Text('${cars[c.carModelId]?.displayName ?? c.carModelId} · ${formatPrice(c.totalPrice)}'
-                          '${mine ? ' · jouw build' : ''}'),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${c.likes}'),
-                        IconButton(
-                          icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
-                          onPressed: mine
-                              ? null
-                              : () => liked
-                                  ? Services.configurations.unlike(c.id!, uid)
-                                  : Services.configurations.like(c.id!, uid),
-                        ),
-                      ]),
-                    ),
+                  return _CommunityTile(
+                    c: c,
+                    carName: cars[c.carModelId]?.displayName ?? c.carModelId,
+                    mine: c.userId == uid,
+                    liked: c.likedBy.contains(uid),
+                    uid: uid,
                   );
                 },
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class _CommunityTile extends StatelessWidget {
+  const _CommunityTile({required this.c, required this.carName, required this.mine, required this.liked, required this.uid});
+  final Configuration c;
+  final String carName, uid;
+  final bool mine, liked;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/config/${c.id}'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+          child: Row(children: [
+            CarThumb(c.carModelId),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.name.isEmpty ? 'Naamloze build' : c.name, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text('$carName · ${formatPrice(c.totalPrice)}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (mine) Text('Jouw build', style: t.labelSmall?.copyWith(color: scheme.primary)),
+              ]),
+            ),
+            // likes: hartje met het aantal eronder
+            InkWell(
+              customBorder: const CircleBorder(),
+              onTap: mine
+                  ? null
+                  : () => liked ? Services.configurations.unlike(c.id!, uid) : Services.configurations.like(c.id!, uid),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(liked ? Icons.favorite : Icons.favorite_border,
+                      color: liked ? scheme.primary : scheme.onSurface.withValues(alpha: mine ? 0.25 : 0.6)),
+                  Text('${c.likes}', style: t.labelSmall),
+                ]),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }

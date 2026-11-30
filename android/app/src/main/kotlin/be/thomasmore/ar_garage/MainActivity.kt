@@ -9,6 +9,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterUnityActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // volumeknoppen regelen altijd het mediavolume (lobbymuziek, zie lib/theme/music.dart)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         // App-icoon per seizoen (lib/theme/app_icon.dart): activity-aliassen .IconDefault, .IconChristmas, ...
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "streetforge/icon").setMethodCallHandler { call, result ->
             try {

@@ -16,6 +16,7 @@ import '../unity/unity_message.dart';
 import '../widgets/race_controls.dart';
 import '../widgets/btn_text.dart';
 import '../theme/season.dart';
+import '../theme/music.dart';
 
 enum _Phase { loading, scanning, ready, rotate, entering, waiting, countdown, racing, finished }
 
@@ -107,6 +108,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    LobbyMusic.instance.setInAr(true); // in AR geen lobbymuziek
     _sub = _bridge.messages.listen(_onUnity);
     _load();
   }
@@ -545,6 +547,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    LobbyMusic.instance.setInAr(false);
     if (_pvp) {
       _pvpTimer?.cancel();
       _raceSub?.cancel();
@@ -883,7 +886,7 @@ class _ArRaceScreenState extends State<ArRaceScreen> with SingleTickerProviderSt
                             shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
                     const SizedBox(width: 4),
                     const Text('km/h', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
-                    if (kDebugMode && _fps != null) ...[
+                    if (!kReleaseMode && _fps != null) ...[
                       const SizedBox(width: 12),
                       Text('$_fps fps', style: TextStyle(color: _fps! < 40 ? Colors.orangeAccent : Colors.white54, fontSize: 12)),
                     ],

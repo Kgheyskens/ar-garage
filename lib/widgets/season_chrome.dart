@@ -23,6 +23,27 @@ class SeasonAppBarBackground extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(painter: _AppBarPainter(season), child: const SizedBox.expand());
 }
 
+/// Rustige titelbalk: een zachte gloed in de themakleur en een dun lijntje eronder.
+class SeasonAppBarCalm extends StatelessWidget {
+  const SeasonAppBarCalm({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.alphaBlend(c.primary.withValues(alpha: 0.16), c.surface), c.surface],
+        ),
+        border: Border(bottom: BorderSide(color: c.primary.withValues(alpha: 0.35), width: 1.5)),
+      ),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
 class _AppBarPainter extends CustomPainter {
   _AppBarPainter(this.s);
   final Season s;

@@ -1,0 +1,8 @@
+-keep class com.xraph.plugin.flutter_unity_widget.** { *; }
+-keep class com.unity3d.** { *; }
+-keep class com.vuforia.** { *; }
+-keep class com.ptc.vuforia.** { *; }
+-keep class bitter.jnibridge.** { *; }
+-keep class org.fmod.** { *; }
+-dontwarn com.unity3d.**
+-dontwarn com.vuforia.**

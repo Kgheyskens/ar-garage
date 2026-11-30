@@ -21,26 +21,27 @@ class StatBars extends StatelessWidget {
 
   Widget _bar(BuildContext context, String label, double value) {
     final boosted = value > 100;
+    final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(children: [
-        SizedBox(width: 100, child: Text(label)),
+        SizedBox(width: 96, child: Text(label, style: t.bodyMedium?.copyWith(color: Colors.white70))),
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: (value / 100).clamp(0, 1),
-              minHeight: 8,
+              minHeight: 6,
               color: boosted ? _gold : null,
             ),
           ),
         ),
         SizedBox(
-          width: 52,
+          width: 48,
           child: Text(
             boosted ? '⚡${value.round()}' : value.round().toString(),
             textAlign: TextAlign.right,
-            style: boosted ? const TextStyle(color: _gold, fontWeight: FontWeight.bold) : null,
+            style: boosted ? const TextStyle(color: _gold, fontWeight: FontWeight.bold) : const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       ]),

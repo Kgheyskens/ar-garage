@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services.dart';
 import '../theme/app_icon.dart';
+import '../theme/music.dart';
 import '../theme/season.dart';
-import '../widgets/race_controls.dart';
+import 'controls_test_screen.dart';
 
 /// Instellingen: hoe je stuurt en gas geeft, gevoeligheid, kant, en beeldkwaliteit in de race.
-/// Onderaan een proefvak: probeer de besturing meteen uit.
+/// Met "Proberen" test je de besturing op volledig scherm, liggend zoals in de race.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -17,7 +18,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   ControlSettings? _s;
-  double _x = 0, _y = 0;
   String get _uid => Services.auth.currentUser!.uid;
 
   @override
@@ -30,7 +30,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _set(ControlSettings s) {
     setState(() => _s = s);
-    applySeasonSettings(theme: s.theme, car: s.themeCar, icon: s.themeIcon);
+    applySeasonSettings(theme: s.theme, car: s.themeCar, icon: s.themeIcon, decor: s.themeDecor);
+    LobbyMusic.instance.configure(enabled: s.music, volume: s.musicVolume);
     Services.settings.save(_uid, s);
   }
 
@@ -106,6 +107,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: s.swapSides,
                 onChanged: (v) => _set(s.copyWith(swapSides: v)),
               ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => ControlsTestScreen(settings: s)),
+                  ),
+                  icon: const Icon(Icons.screen_rotation),
+                  label: const Text('Proberen'),
+                ),
+              ),
+              _hint('Je scherm draait naar liggend, zoals in de race, zodat je de besturing echt kan testen.'),
               _header('Beeldkwaliteit in de race'),
               SegmentedButton<String>(
                 segments: const [
@@ -118,6 +131,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _hint('Hapert de race op je gsm? Kies "Vlot": minder schaduwen en een iets lagere resolutie. '
                   '"Automatisch" doet dat zelf als de gsm het niet bijhoudt.'),
+              _header('Muziek'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Achtergrondmuziek'),
+                subtitle: const Text('Een eigen muziekje per thema in de app (niet in AR: daar hoor je de auto)'),
+                value: s.music,
+                onChanged: (v) => _set(s.copyWith(music: v)),
+              ),
+              if (s.music) ...[
+                _hint('Harder of zachter zet je met de volumeknoppen van je gsm. Met deze schuif zet je de muziek '
+                    'extra zachter dan de rest (bv. het geluid in de race).'),
+                Row(children: [
+                  const Icon(Icons.volume_down, size: 20),
+                  Expanded(
+                    child: Slider(
+                      value: s.musicVolume,
+                      divisions: 10,
+                      label: '${(s.musicVolume * 100).round()} %',
+                      onChanged: (v) => _set(s.copyWith(musicVolume: v)),
+                    ),
+                  ),
+                  const Icon(Icons.volume_up, size: 20),
+                ]),
+              ],
               _header('Thema'),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final (value, label) in const [
@@ -141,6 +178,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'en pasen (${Season.easter.period}). Nu: ${resolveSeason('auto').label.toLowerCase()}. '
                       'Toon, Woestijn en Cars zijn vaste thema\'s die je zelf kiest.'
                   : 'Het thema verandert de kleuren van de app, de garage, de circuits en (als je wil) je auto en het app-icoon.'),
+              const SizedBox(height: 16),
+              Text('Decoratie op de schermen', style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'calm', label: Text('Rustig')),
+                  ButtonSegment(value: 'party', label: Text('Feestelijk')),
+                  ButtonSegment(value: 'off', label: Text('Uit')),
+                ],
+                selected: {s.themeDecor},
+                onSelectionChanged: (v) => _set(s.copyWith(themeDecor: v.first)),
+              ),
+              _hint(switch (s.themeDecor) {
+                'party' => 'Slingers, een versierde strook onderaan en volop sneeuw, vleermuizen of bloesem.',
+                'off' => 'Enkel de kleuren van het thema, geen versiering.',
+                _ => 'Een zachte themakleur en af en toe iets dat op de achtergrond voorbij zweeft.',
+              }),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Versiering op je auto'),
@@ -157,31 +212,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: s.themeIcon,
                 onChanged: (v) => _set(s.copyWith(themeIcon: v)),
               ),
-              _header('Proberen'),
-              Text('Stuur ${(_x * 100).round()} %   ·   ${_y > 0 ? 'Gas ${(_y * 100).round()} %' : _y < 0 ? 'Rem ${(-_y * 100).round()} %' : 'Los'}'),
-              const SizedBox(height: 8),
-              // zelfde verhouding als een liggende gsm
-              AspectRatio(
-                aspectRatio: 2.1,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    color: const Color(0xFF2A3A2A),
-                    child: RaceControls(
-                      key: ValueKey(s.toMap().toString()),
-                      settings: s,
-                      onInput: (x, y) {
-                        if (!mounted) return;
-                        setState(() {
-                          _x = x;
-                          _y = y;
-                        });
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              _hint('Het proefvak is kleiner dan je scherm in de race; daar heb je meer ruimte.'),
             ]),
     );
   }

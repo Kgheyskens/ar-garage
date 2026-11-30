@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../services.dart';
 import '../theme/season.dart';
 import '../widgets/btn_text.dart';
+import '../widgets/car_thumb.dart';
 
 /// Uitdagingen: met een bepaalde auto een circuit rijden onder een doeltijd. Beloning één keer.
 /// Voltooien gebeurt automatisch na de finish in ArRaceScreen.
@@ -160,28 +161,23 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(children: [
-          SizedBox(
-            width: 86,
-            height: 56,
-            child: Image.asset(carImage(c.carId),
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Image.asset('assets/cars/${c.carId}.png',
-                    fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.directions_car_filled, size: 40))),
-          ),
+          CarThumb(c.carId, width: 76, height: 52),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.title, style: Theme.of(context).textTheme.titleMedium),
-              Text('${car?.displayName ?? c.carId} · ${track?.name ?? c.trackId} · ${c.laps} rondes'),
-              Text('Doel: onder ${formatLap(c.targetMs)}  ·  + ${formatPrice(c.reward.toDouble())}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+              Text(c.title, style: Theme.of(context).textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text('${car?.displayName ?? c.carId} · ${track?.name ?? c.trackId} · ${c.laps} rondes',
+                  style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 4),
+              Text('Onder ${formatLap(c.targetMs)} · + ${formatPrice(c.reward.toDouble())}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 13)),
               if (c.seasonal)
-                Text(_rewards(c), style: const TextStyle(color: Color(0xFFFFC300), fontWeight: FontWeight.w600)),
+                Text(_rewards(c), style: const TextStyle(color: Color(0xFFFFC300), fontWeight: FontWeight.w600, fontSize: 12)),
               if (locked && period != null) Text('Speelbaar: $period', style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
           done
-              ? const Icon(Icons.check_circle, color: Color(0xFF2ECC71), size: 32)
+              ? const Icon(Icons.check_circle, color: Color(0xFF2ECC71), size: 28)
               : locked
                   ? const Icon(Icons.lock_clock, size: 28)
                   : FilledButton.tonal(onPressed: () => _race(c), child: const BtnText('Racen')),

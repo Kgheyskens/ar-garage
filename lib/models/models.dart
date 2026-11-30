@@ -81,8 +81,12 @@ class ControlSettings {
   final String theme;
   final bool themeCar; // versiering op de auto (gewei, heksenhoed, konijnenoren)
   final bool themeIcon; // app-icoon meewisselen met het thema
+  /// Hoeveel thema-decoratie op de schermen: calm (rustig, standaard) | party (feestelijk) | off
+  final String themeDecor;
   final bool haptics; // trillen in de race (crash, kerbs, start, ronde)
   final String botLevel; // easy | normal | hard: hoe snel de computer-tegenstanders zijn
+  final bool music; // achtergrondmuziek in de app (per thema)
+  final double musicVolume; // 0..1, bovenop het mediavolume van de gsm
 
   const ControlSettings({
     this.steering = 'joystick',
@@ -93,8 +97,11 @@ class ControlSettings {
     this.theme = 'auto',
     this.themeCar = true,
     this.themeIcon = true,
+    this.themeDecor = 'calm',
     this.haptics = true,
     this.botLevel = 'normal',
+    this.music = true,
+    this.musicVolume = 1.0,
   });
 
   factory ControlSettings.fromMap(Map<String, dynamic>? m) => ControlSettings(
@@ -106,8 +113,11 @@ class ControlSettings {
         theme: m?['theme'] ?? 'auto',
         themeCar: m?['themeCar'] != false,
         themeIcon: m?['themeIcon'] != false,
+        themeDecor: m?['themeDecor'] ?? 'calm',
         haptics: m?['haptics'] != false,
         botLevel: m?['botLevel'] ?? 'normal',
+        music: m?['music'] != false,
+        musicVolume: (m?['musicVolume'] as num?)?.toDouble() ?? 1.0,
       );
 
   Map<String, dynamic> toMap() => {
@@ -119,8 +129,11 @@ class ControlSettings {
         'theme': theme,
         'themeCar': themeCar,
         'themeIcon': themeIcon,
+        'themeDecor': themeDecor,
         'haptics': haptics,
         'botLevel': botLevel,
+        'music': music,
+        'musicVolume': musicVolume,
       };
 
   ControlSettings copyWith({
@@ -132,8 +145,11 @@ class ControlSettings {
     String? theme,
     bool? themeCar,
     bool? themeIcon,
+    String? themeDecor,
     bool? haptics,
     String? botLevel,
+    bool? music,
+    double? musicVolume,
   }) =>
       ControlSettings(
         steering: steering ?? this.steering,
@@ -144,8 +160,11 @@ class ControlSettings {
         theme: theme ?? this.theme,
         themeCar: themeCar ?? this.themeCar,
         themeIcon: themeIcon ?? this.themeIcon,
+        themeDecor: themeDecor ?? this.themeDecor,
         haptics: haptics ?? this.haptics,
         botLevel: botLevel ?? this.botLevel,
+        music: music ?? this.music,
+        musicVolume: musicVolume ?? this.musicVolume,
       );
 }
 

@@ -14,6 +14,7 @@ import '../unity/unity_bridge.dart';
 import '../unity/unity_message.dart';
 import '../widgets/btn_text.dart';
 import '../theme/season.dart';
+import '../theme/music.dart';
 
 /// AR Garage: Unity-view met een Flutter-overlay om de auto aan te passen.
 /// Flutter houdt de keuzes bij en stuurt ze naar Unity (zie CONTRACT.md).
@@ -53,6 +54,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
   @override
   void initState() {
     super.initState();
+    LobbyMusic.instance.setInAr(true); // in AR geen lobbymuziek
     _sub = _bridge.messages.listen(_onUnity);
     final uid = Services.auth.currentUser!.uid;
     Services.wallet.ensure(uid);
@@ -262,6 +264,7 @@ class _ArGarageScreenState extends State<ArGarageScreen> {
 
   @override
   void dispose() {
+    LobbyMusic.instance.setInAr(false);
     _scene.dispose();
     _walletSub?.cancel();
     _sub?.cancel();

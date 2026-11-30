@@ -113,33 +113,47 @@ class TrackSelectScreen extends StatelessWidget {
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: tracks.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) {
                   final t = tracks[i];
                   final myBest = best[t.id];
+                  final t2 = Theme.of(context).textTheme;
+                  final scheme = Theme.of(context).colorScheme;
                   return Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Expanded(child: Text(t.name, style: Theme.of(context).textTheme.titleMedium)),
+                        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(t.name, style: t2.titleMedium),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (t.country.isNotEmpty) t.country,
+                                  if (t.realLengthKm > 0) '${t.realLengthKm.toStringAsFixed(3).replaceAll('.', ',')} km',
+                                  '${t.laps} rondes',
+                                ].join(' · '),
+                                style: t2.bodySmall,
+                              ),
+                            ]),
+                          ),
                           _DifficultyChip(t.difficulty),
                         ]),
-                        const SizedBox(height: 4),
-                        Text([
-                          if (t.country.isNotEmpty) t.country,
-                          if (t.realLengthKm > 0) '${t.realLengthKm.toStringAsFixed(3).replaceAll('.', ',')} km',
-                          '${t.laps} rondes',
-                          t.difficulty,
-                        ].join(' · ')),
-                        if (t.anyPoster)
-                          Text('Live-circuit · start het met eender welke poster',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
-                        Text(myBest == null ? 'Nog geen tijd gereden' : 'Jouw beste ronde: ${formatLap(myBest)}'),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Icon(Icons.timer_outlined, size: 16, color: scheme.onSurface.withValues(alpha: 0.5)),
+                          const SizedBox(width: 6),
+                          Text(myBest == null ? 'Nog geen tijd' : 'Beste ronde ${formatLap(myBest)}',
+                              style: t2.bodyMedium?.copyWith(color: myBest == null ? Colors.white54 : null)),
+                          if (t.anyPoster) ...[
+                            const Spacer(),
+                            Text('Live · elke poster', style: t2.labelSmall?.copyWith(color: scheme.primary)),
+                          ],
+                        ]),
                         const SizedBox(height: 12),
                         Row(children: [
                           Expanded(
-                            flex: 3,
                             child: FilledButton.icon(
                               onPressed: () => _start(context, t),
                               icon: const Icon(Icons.flag),
@@ -147,16 +161,12 @@ class TrackSelectScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Expanded(
-                            flex: 2,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _hostPvp(context, t),
-                              icon: const Icon(Icons.people_outline),
-                              label: const BtnText('PvP'),
-                            ),
+                          IconButton.filledTonal(
+                            tooltip: 'PvP-race starten',
+                            onPressed: () => _hostPvp(context, t),
+                            icon: const Icon(Icons.people_outline),
                           ),
-                          const SizedBox(width: 8),
-                          IconButton.outlined(
+                          IconButton.filledTonal(
                             tooltip: 'Leaderboard',
                             onPressed: () => context.push('/leaderboard/${t.id}'),
                             icon: const Icon(Icons.leaderboard_outlined),
@@ -188,9 +198,13 @@ class _DifficultyChip extends StatelessWidget {
       _ => const Color(0xFFE74C3C), // extreem
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(10), border: Border.all(color: color)),
-      child: Text(difficulty, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text(difficulty, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12)),
+      ]),
     );
   }
 }

@@ -82,7 +82,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
       actions: [
         Center(
           child: Chip(
-            avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+            visualDensity: VisualDensity.compact,
+            avatar: const Icon(Icons.account_balance_wallet_outlined, size: 16),
             label: Text(formatPrice(_wallet.credits.toDouble())),
           ),
         ),
@@ -120,7 +121,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   width: current == cars[i] ? 18 : 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: current == cars[i] ? Theme.of(context).colorScheme.primary : Colors.white24,
+                    color: current == cars[i] ? Theme.of(context).colorScheme.primary : Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -159,16 +160,22 @@ class _CarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(0, -0.3), radius: 0.9, colors: [Color(0xFF3A3F4A), Color(0xFF16181D)]),
+        // zachte spot achter de auto, in de tinten van het thema
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.25),
+            radius: 0.85,
+            colors: [Color.alphaBlend(scheme.primary.withValues(alpha: 0.08), scheme.surfaceContainerHighest), scheme.surfaceContainer],
+          ),
         ),
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(car.brand.toUpperCase(), style: text.labelLarge?.copyWith(letterSpacing: 3, color: Colors.white60)),
+            Text(car.brand.toUpperCase(), style: text.labelMedium?.copyWith(letterSpacing: 2.5, color: Colors.white54)),
             const Spacer(),
             if (!owned)
               Chip(
@@ -200,9 +207,9 @@ class _CarCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           // de naam onder de auto
-          Text(car.displayName, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-          Text('Vanaf ${formatPrice(car.basePrice)}', style: text.bodyMedium?.copyWith(color: Colors.white70)),
-          const SizedBox(height: 12),
+          Text(car.displayName, style: text.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text('Vanaf ${formatPrice(car.basePrice)}', style: text.bodyMedium?.copyWith(color: Colors.white60)),
+          const SizedBox(height: 14),
           StatBars(stats: car.baseStats),
         ]),
       ),

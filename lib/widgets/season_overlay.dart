@@ -11,7 +11,10 @@ import '../theme/season.dart';
 /// oplichtende stripsterren (toon), stof en tuimelkruid (woestijn), snelheidsstrepen (cars).
 /// Raakt nooit aanrakingen (IgnorePointer) en blijft doorschijnend.
 class SeasonOverlay extends StatelessWidget {
-  const SeasonOverlay({super.key});
+  const SeasonOverlay({super.key, this.density = 1});
+
+  /// 1 = feestelijk; lager = minder deeltjes (rustige modus gebruikt 0,35).
+  final double density;
 
   @override
   Widget build(BuildContext context) {
@@ -19,14 +22,15 @@ class SeasonOverlay extends StatelessWidget {
       valueListenable: seasonNotifier,
       builder: (_, s, _) => s.season == Season.none
           ? const SizedBox.shrink()
-          : IgnorePointer(child: RepaintBoundary(child: _Particles(key: ValueKey(s.season), season: s.season))),
+          : IgnorePointer(child: RepaintBoundary(child: _Particles(key: ValueKey('${s.season}$density'), season: s.season, density: density))),
     );
   }
 }
 
 class _Particles extends StatefulWidget {
-  const _Particles({super.key, required this.season});
+  const _Particles({super.key, required this.season, this.density = 1});
   final Season season;
+  final double density;
 
   @override
   State<_Particles> createState() => _ParticlesState();
@@ -121,7 +125,9 @@ class _ParticlesState extends State<_Particles> with SingleTickerProviderStateMi
     }
   }
 
-  int get _target => switch (widget.season) {
+  int get _target => (_baseTarget * widget.density).ceil();
+
+  int get _baseTarget => switch (widget.season) {
         Season.christmas => 45,
         Season.halloween => 6,
         Season.easter => 14,
